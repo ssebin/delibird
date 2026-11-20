@@ -1,0 +1,94 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createTrialHandler, createTrialStore} from '../scripts/trials.mjs';
+
+test('armed trials wait for start and repeated starts preserve the clock and event revisions', () => {
+  let now = 1000;
+  const store = createTrialStore(() => now);
+  const config = {scenarioId: 'urgency', scriptId: 'A', condition: 'baseline', participantId: 'P01'};
+  const id = store.arm(config);
+  const other = store.arm({...config, condition: 'enhanced'});
+  assert.deepEqual(store.read(id), {config, snapshot: null, events: []});
+
+  now += 10000;
+  store.start(id);
+  const first = store.read(id);
+  assert.equal(first.snapshot.time, 0);
+
+  now += 61000;
+  store.start(id);
+  const next = store.read(id, first.snapshot.revision);
+  assert.equal(next.snapshot.time, 61);
+  assert.equal(next.events.filter(event => event.type === 'queue_reordered').length, 1);
+  assert.deepEqual(store.read(id).snapshot, next.snapshot);
+  assert.deepEqual(store.read(id, next.snapshot.revision).events, []);
+  assert.equal(store.read(other).snapshot, null);
+
+  now += 700000;
+  const late = store.read(id);
+  assert.ok(late.snapshot.completed.includes('you'));
+  assert.equal(late.events.filter(event => event.type === 'delivery_arrived' && event.orderId === 'you').length, 1);
+});
+
+test('trial HTTP handler returns a map link and resumes from an event cursor', async () => {
+  let now = 0;
+  const store = createTrialStore(() => now);
+  const handle = createTrialHandler(store);
+  const hosted = createTrialHandler(store, {hosted: true});
+  async function request(path, method = 'GET', body, handler = handle) {
+    const req = {
+      method,
+      headers: {'content-type': 'application/json'},
+      async *[Symbol.asyncIterator]() {
+        if (body) yield JSON.stringify(body);
+      }
+    };
+    let status;
+    let payload;
+    const res = {
+      writeHead(value) { status = value; },
+      end(value) { payload = JSON.parse(value); }
+    };
+    assert.equal(await handler(req, res, new URL(path, 'http://localhost')), true);
+    return {status, payload};
+  }
+
+  const created = await request('/api/trials', 'POST', {
+    scenarioId: 'efficiency', scriptId: 'B', condition: 'enhanced', participantId: 'P02'
+  });
+  assert.equal(created.status, 201);
+  const {id, mapPath} = created.payload;
+  assert.equal(mapPath, '/?trial=' + id);
+  const path = '/api/trials/' + id;
+  assert.equal((await request(path)).payload.snapshot, null);
+  assert.equal((await request(path + '/start', 'POST')).status, 200);
+  const initial = (await request(path)).payload;
+  now = 46000;
+  const resumed = (await request(path + '?after=' + initial.snapshot.revision)).payload;
+  assert.equal(resumed.snapshot.time, 46);
+  assert.ok(resumed.events.every(event => event.revision > initial.snapshot.revision));
+  assert.equal(resumed.events.filter(event => event.type === 'queue_reordered').length, 1);
+  assert.equal((await request(path + '?after=-1')).status, 400);
+  assert.equal((await request('/api/trials/0000')).status, 404);
+
+  const baseline = store.arm({
+    scenarioId: 'efficiency', scriptId: 'B', condition: 'baseline', participantId: 'P03'
+  });
+  const baselinePath = '/api/trials/' + baseline;
+  assert.equal((await request('/api/trials', 'POST', {}, hosted)).status, 405);
+  assert.equal((await request(baselinePath + '/start', 'POST', undefined, hosted)).status, 405);
+  assert.equal(store.read(baseline).snapshot, null);
+  store.start(baseline);
+  now += 46000;
+  const preview = (await request(baselinePath, 'GET', undefined, hosted)).payload;
+  const complete = store.read(baseline);
+  assert.deepEqual(preview.snapshot.robot, complete.snapshot.robot);
+  assert.deepEqual(preview.snapshot.queue, []);
+  assert.equal(preview.snapshot.change, null);
+  assert.deepEqual(preview.snapshot.forecast, {you: complete.snapshot.forecast.you});
+  const incident = preview.events.find(event => event.type === 'arrival_updated');
+  assert.equal(incident.newEta, complete.snapshot.change.newEta);
+  assert.equal(incident.reasonCode, undefined);
+  assert.equal(incident.afterQueue, undefined);
+  assert.equal((await request(baselinePath + '?after=' + incident.revision, 'GET', undefined, hosted)).payload.events.length, 0);
+});

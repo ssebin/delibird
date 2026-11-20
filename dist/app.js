@@ -1,0 +1,253 @@
+import {DeliverySimulation} from './simulation/engine.js';
+import {PEOPLE,SCENARIOS,SIMULATION_CONFIG,clockLabel,LOCATIONS,PICKUPS} from './simulation/scenarios.js';
+import {PixelOfficeMap} from './map/pixel-map.js';
+import {portraitDataUrl,createRobotCanvas} from './map/art.js';
+
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+const params=new URLSearchParams(location.search);
+const trialId=params.get('trial');
+const studyMode=params.get('study')==='1'||trialId!==null;
+let condition=params.get('condition')==='baseline'?'baseline':'enhanced';
+let scenarioId=SCENARIOS[params.get('scenario')]?params.get('scenario'):'urgency';
+let participantId=(params.get('participant')||'').slice(0,40);
+let scriptId=params.get('session')==='B'?'B':'A';
+let speed=1,playing=true,selected='you',explanationOpen=true,map,simulation;
+let renderedQueueKey='',uiTime=0,lastFrame=performance.now(),arrivalTime=null;
+let currentSessionId='',lastRevision=0,wasExplanationVisible=false;
+const portraits=Object.fromEntries(Object.keys(PEOPLE).map(id=>[id,portraitDataUrl(id)]));
+const robotImage=createRobotCanvas().toDataURL('image/png');
+let log=[];
+try{const existing=JSON.parse(localStorage.getItem('mochi-events-v1')||'[]');if(Array.isArray(existing))log=existing.slice(-1500);}catch{}
+function saveLog(){try{localStorage.setItem('mochi-events-v1',JSON.stringify(log.slice(-2000)));}catch{}}
+function record(type,data={}){
+  log.push({sessionId:currentSessionId,participantId,scenarioId,scriptId,condition,recordedAt:new Date().toISOString(),elapsedSeconds:simulation?.state.time||0,type,...data});
+  if(log.length>2500)log=log.slice(-2000);
+}
+function announce(text){$('[data-announcement]').textContent=text;}
+function ordinal(n){return n===1?'1st':n===2?'2nd':n===3?'3rd':`${n}th`;}
+function minutesAt(seconds){return Math.ceil((SIMULATION_CONFIG.baseClockMinutes+seconds/60)-1e-8);}
+function explanationVisibility(){
+  const visible=!!simulation?.state.change&&condition==='enhanced'&&explanationOpen&&document.visibilityState==='visible';
+  if(visible!==wasExplanationVisible){record(visible?'explanation_visible':'explanation_hidden');wasExplanationVisible=visible;}
+}
+function collectEvents(){
+  for(const event of simulation.drainEvents()){
+    lastRevision=event.revision;record('simulation_event',{event});
+    if(event.type==='delivery_arrived'&&event.orderId==='you')arrivalTime=event.simulationSeconds;
+    if(event.type==='queue_reordered'||event.type==='arrival_updated'){
+      $('[data-delay-notice]').hidden=false;$('[data-delay-notice]').textContent=`Arrival updated · ${clockLabel(event.newEta,{ceil:true})}`;
+      const added=minutesAt(event.newEta)-minutesAt(event.previousEta);
+      announce(condition==='enhanced'?`${event.title}. You moved from ${ordinal(event.previousPosition)} to ${ordinal(event.newPosition)}. Updated arrival ${clockLabel(event.newEta,{ceil:true})}, ${added} minute${added===1?'':'s'} later.`:`Your estimated arrival has updated to ${clockLabel(event.newEta,{ceil:true})}.`);
+      saveLog();
+    }
+    if(event.type==='delivery_completed'&&event.orderId==='you')announce('Your parcel has been delivered to your desk.');
+    if(event.type==='session_completed'){playing=false;announce('The delivery scenario is complete.');saveLog();}
+  }
+  explanationVisibility();
+}
+function resetScenario(id=scenarioId){
+  if(trialId!==null)return;
+  if(simulation)record('scenario_restarted');
+  const runId=globalThis.crypto?.randomUUID?.().slice(0,8)||Math.random().toString(36).slice(2,10);
+  scenarioId=id;currentSessionId=`delibird-${Date.now().toString(36)}-${runId}`;
+  simulation=new DeliverySimulation({scenarioId,sessionId:currentSessionId,scriptId});
+  playing=true;$('[data-delay-notice]').hidden=true;selected='you';arrivalTime=null;renderedQueueKey='';lastRevision=0;wasExplanationVisible=false;
+  explanationOpen=true;$('[data-reason-body]').hidden=false;$('[data-reason-toggle]').setAttribute('aria-expanded','true');$('[data-reason-toggle]').textContent='−';
+  $('[data-scenario]').value=scenarioId;$('[data-link-output]').hidden=true;
+  collectEvents();render(simulation.getSnapshot());map?.select('you');lastFrame=performance.now();saveLog();
+}
+function selectPerson(id,source='queue'){
+  if(!simulation||!PEOPLE[id])return;selected=id;map?.select(id);
+  record('destination_selected',{orderId:id,source});render(simulation.getSnapshot());
+}
+function renderQueue(s){
+  const key=`${s.queue.join(',')}|${s.robot.mode}|${s.activeOrderId}`;
+  if(key!==renderedQueueKey){
+    const focused=document.activeElement?.dataset?.select;
+    $('[data-queue]').innerHTML=s.queue.length?s.queue.map((id,index)=>{
+      const p=PEOPLE[id],active=index===0,urgent=id==='alex'||id==='erin';
+      const tag=active?(s.robot.mode==='collecting'?'Collecting':s.robot.mode==='handoff'?'At desk':!s.itemCollected?'To pickup':'Delivering'):urgent?'Urgent':id==='you'?'Your request':index===1?'Up next':'';
+      return `<li><button type="button" class="queue-item ${id==='you'?'is-you':''} ${active?'is-active':''}" data-select="${id}" aria-label="${index+1}. ${p.name}, ${p.item}, ${p.room}. ${tag}"><span class="queue-number">${String(index+1).padStart(2,'0')}</span><img class="queue-person" src="${portraits[id]}" alt="" width="28" height="31"><span class="queue-copy"><span class="queue-name">${p.name}${tag?`<span class="queue-item-tag ${urgent?'urgent':''}">${tag}</span>`:''}</span><span class="queue-item-name">${p.item}</span><span class="queue-room">${LOCATIONS[PICKUPS[id]].name} → ${p.room}</span></span><span class="queue-eta" data-queue-eta="${id}"></span></button></li>`;
+    }).join(''):'<li class="queue-empty">All parcels delivered. A little quieter, for now.</li>';
+    if(focused)$(`[data-select="${focused}"]`)?.focus({preventScroll:true});
+    renderedQueueKey=key;
+  }
+  for(const el of $$('[data-select]')){el.classList.toggle('is-selected',el.dataset.select===selected);el.setAttribute('aria-pressed',String(el.dataset.select===selected));}
+  for(const el of $$('[data-queue-eta]'))el.textContent=s.activeOrderId===el.dataset.queueEta&&s.robot.mode==='handoff'?'Now':clockLabel(s.forecast[el.dataset.queueEta],{ceil:true});
+  $('[data-queue-count]').textContent=`${Math.max(0,s.queue.length-1)} waiting`;
+  $('[data-completed-note]').hidden=!s.completed.length;
+  $('[data-completed-note]').textContent=`✓ ${s.completed.length} deliver${s.completed.length===1?'y':'ies'} completed`;
+}
+function render(s){
+  const delivered=s.completed.includes('you'),atDesk=s.activeOrderId==='you'&&s.robot.mode==='handoff';
+  const yourEta=s.forecast.you;
+  $('[data-clock]').textContent=clockLabel(s.time);
+  $('[data-eta-label]').textContent=delivered?'Delivered at':atDesk?'Delibird is at your desk':'Estimated arrival';
+  $('[data-eta]').textContent=delivered?clockLabel(arrivalTime??s.time):atDesk?'Here now':clockLabel(yourEta,{ceil:true});
+  const place=s.queue.indexOf('you')+1;
+  $('[data-position]').textContent=delivered?'Delivered':atDesk?'Handoff':`${ordinal(place)} in line`;
+  $('[data-position]').hidden=condition==='baseline';
+  const caption=delivered?'Your parcel has arrived':atDesk?'Your delivery is being handed over':s.activeOrderId==='you'?(s.itemCollected?'Delibird is bringing your parcel':'Delibird is collecting your pen'):'Your request is in the queue';
+  $('[data-arrival-caption]').innerHTML=`<span class="tiny-dot"></span>${caption}`;
+  $('[data-wait]').textContent=delivered?'Delivered':atDesk?'Here now':`About ${Math.max(1,Math.ceil((yourEta-s.time)/60))} min`;
+  $('[data-baseline-status]').textContent=delivered?'Delivered':atDesk?'At your desk':s.activeOrderId==='you'?(s.itemCollected?'On the way':'Collecting your item'):'Waiting for delivery';
+  if(condition==='enhanced')renderQueue(s);
+  $('[data-reason-card]').hidden=!s.change||condition==='baseline';
+  if(s.change){
+    const c=s.change,added=minutesAt(c.newEta)-minutesAt(c.previousEta);
+    $('[data-reason-title]').textContent=c.title;$('[data-reason-text]').textContent=c.summary;
+    $('[data-position-change]').textContent=`Your position: ${ordinal(c.previousPosition)} → ${ordinal(c.newPosition)}`;
+    $('[data-eta-change]').textContent=`ETA: ${clockLabel(c.previousEta,{ceil:true})} → ${clockLabel(c.newEta,{ceil:true})} (+${added} min)`;
+    $('[data-change-time]').textContent=`Changed at ${clockLabel(c.at)} · ${delivered?'Your parcel is now delivered':'Your request remains scheduled'}`;
+  }
+  const current=PEOPLE[s.activeOrderId],pickup=LOCATIONS[PICKUPS[s.activeOrderId]];
+  const collecting=!s.finished&&!s.itemCollected;
+  $('[data-map-status]').textContent=s.finished?'All deliveries complete':!playing?'Simulation paused':s.robot.mode==='collecting'?'Delibird is collecting an item':s.robot.mode==='handoff'?'Delibird is handing over a parcel':'Delibird is on the move';
+  $('[data-next-stop]').textContent=s.finished?'All done, for now.':collecting?pickup.name:current.room;
+  $('[data-next-description]').textContent=s.finished?'Every parcel has found its person.':collecting?`Collecting ${current.item.toLowerCase()} · ${pickup.name}`:s.robot.mode==='handoff'?`Handing over ${current.item.toLowerCase()} to ${current.name==='You'?'you':current.name}`:`Delivering ${current.item.toLowerCase()} to ${current.name==='You'?'you':current.name}`;
+  if(condition==='baseline'&&!s.finished&&!collecting)$('[data-next-description]').textContent=s.robot.mode==='handoff'?'Completing a delivery':'Delivery in progress';
+  $('[data-robot-state]').textContent=s.finished?'Taking a break':!playing?'Paused':s.robot.mode==='collecting'?'Collecting item':s.robot.mode==='handoff'?'At the delivery point':'On the move';
+  $('[data-play-label]').textContent=s.finished?'Replay':playing?'Pause':'Play';$('[data-play-icon]').textContent=playing?'Ⅱ':'▶';
+  $('[data-trigger]').disabled=s.eventApplied||s.finished;
+  $('[data-trigger]').textContent=s.eventApplied?'Both changes applied ✓':'Next change ↗';
+  $('[data-event-status]').textContent=s.finished?'Scenario complete · Restart to explore again':s.nextIncidentAt===null?'Both scripted changes applied':`Script ${scriptId} · Next change at ${clockLabel(s.nextIncidentAt)}`;
+  $('[data-selected-location]').textContent=selected==='you'?'Your desk · Open office, desk 10':`${PEOPLE[selected].name} · ${PEOPLE[selected].room}`;
+  $$('[data-enhanced]').forEach(el=>el.hidden=condition!=='enhanced');$$('[data-baseline]').forEach(el=>el.hidden=condition!=='baseline');
+  $$('[data-condition]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.condition===condition)));
+}
+function changeCondition(next){
+  if(trialId!==null||next===condition)return;const previous=condition;condition=next;record('condition_changed',{previousCondition:previous});
+  render(simulation.getSnapshot());map?.update(simulation.getSnapshot(),condition);explanationVisibility();saveLog();
+  announce(condition==='baseline'?'Map-only view selected.':'View with explanations selected.');
+}
+function setZoom(value){
+  if(!map?.ready)return;
+  const zoom=map.setZoom(value);$('[data-zoom-out]').disabled=zoom<=1;$('[data-zoom-in]').disabled=zoom>=3;
+  $('[data-pan-hint]').hidden=zoom<=1;
+  record('map_zoom_changed',{zoom});
+}
+
+$$('[data-robot-image]').forEach(img=>img.src=robotImage);
+document.body.classList.toggle('study-mode',studyMode);
+$('[data-participant]').value=participantId;
+$('[data-queue]').addEventListener('click',event=>{const button=event.target.closest('[data-select]');if(button)selectPerson(button.dataset.select);});
+$('[data-play]').addEventListener('click',()=>{
+  if(trialId!==null)return;
+  if(simulation.state.finished){resetScenario();return;}
+  playing=!playing;record(playing?'playback_resumed':'playback_paused');render(simulation.getSnapshot());lastFrame=performance.now();saveLog();
+});
+$('[data-restart]').addEventListener('click',()=>resetScenario());
+$('[data-scenario]').addEventListener('change',event=>resetScenario(event.target.value));
+$('[data-speed]').addEventListener('change',event=>{speed=Number(event.target.value);record('playback_speed_changed',{speed});});
+$('[data-trigger]').addEventListener('click',()=>{if(trialId!==null)return;simulation.applyPriorityEvent();collectEvents();render(simulation.getSnapshot());map?.update(simulation.getSnapshot(),condition);});
+$('[data-reason-toggle]').addEventListener('click',()=>{
+  explanationOpen=!explanationOpen;$('[data-reason-body]').hidden=!explanationOpen;
+  $('[data-reason-toggle]').setAttribute('aria-expanded',String(explanationOpen));$('[data-reason-toggle]').setAttribute('aria-label',explanationOpen?'Collapse explanation':'Expand explanation');$('[data-reason-toggle]').textContent=explanationOpen?'−':'+';
+  record('explanation_toggled',{expanded:explanationOpen});explanationVisibility();
+});
+$$('[data-settings-open]').forEach(el=>el.addEventListener('click',()=>{$('[data-settings-dialog]').showModal();record('study_options_opened');}));
+$('[data-settings-close]').addEventListener('click',()=>$('[data-settings-dialog]').close());
+$$('[data-about-open]').forEach(el=>el.addEventListener('click',()=>{$('[data-about-dialog]').showModal();record('about_opened');}));
+for(const selector of ['[data-about-close]','[data-about-done]'])$(selector).addEventListener('click',()=>$('[data-about-dialog]').close());
+$$('[data-condition]').forEach(el=>el.addEventListener('click',()=>changeCondition(el.dataset.condition)));
+$('[data-participant]').addEventListener('change',event=>{participantId=event.target.value.trim().slice(0,40);record('participant_code_changed');});
+$('[data-study-link]').addEventListener('click',()=>{
+  const url=new URL(location.href);url.search='';url.searchParams.set('study','1');url.searchParams.set('condition',condition);url.searchParams.set('scenario',scenarioId);url.searchParams.set('session',scriptId);if(participantId)url.searchParams.set('participant',participantId);
+  const output=$('[data-link-output]');output.hidden=false;output.value=url.href;output.focus();output.select();record('study_link_created');
+});
+$('[data-export]').addEventListener('click',()=>{
+  record('log_exported');saveLog();
+  const payload={schemaVersion:1,prototypeVersion:'0.1.0',exportedAt:new Date().toISOString(),note:'Scripted simulated deliveries. Visibility and interactions are proxies for exposure, not eye gaze. Stored only in this browser until exported.',records:log};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=`delibird-study-events-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('[data-zoom-in]').addEventListener('click',()=>setZoom((map?.zoom||1)+.25));
+$('[data-zoom-out]').addEventListener('click',()=>setZoom((map?.zoom||1)-.25));
+$('[data-zoom-fit]').addEventListener('click',()=>setZoom(1));
+$('[data-locate]').addEventListener('click',()=>{selectPerson('you','find_my_desk');map?.focusLocation('you');setZoom(1.5);});
+$('[data-map-expand]').addEventListener('click',()=>{
+  const expanded=document.body.classList.toggle('map-expanded');$('[data-map-expand]').setAttribute('aria-pressed',String(expanded));$('[data-map-expand]').setAttribute('aria-label',expanded?'Show delivery panel':'Hide delivery panel');map?.resize();record('map_expansion_changed',{expanded});
+});
+document.addEventListener('visibilitychange',()=>{record('page_visibility_changed',{visibility:document.visibilityState});explanationVisibility();saveLog();});
+window.addEventListener('pagehide',saveLog);
+
+async function syncTrial(){
+  const status=$('[data-map-status]');
+  try{
+    const response=await fetch(`/api/trials/${encodeURIComponent(trialId)}?after=${lastRevision}`,{signal:AbortSignal.timeout(5000)});
+    if(response.status===404){
+      status.textContent='Trial link unavailable';
+      announce('This trial link is unavailable. Ask the researcher for a new link.');
+      return;
+    }
+    if(!response.ok)throw new Error('Trial request failed');
+    const {config,snapshot,events}=await response.json();
+    if(!currentSessionId){
+      ({condition,participantId,scenarioId,scriptId}=config);
+      currentSessionId=trialId;
+      record('trial_map_opened');
+      saveLog();
+    }
+    if(snapshot){
+      simulation={state:snapshot,getSnapshot:()=>snapshot,drainEvents:()=>events};
+      playing=!snapshot.finished;
+      collectEvents();
+      render(snapshot);
+      map?.update(snapshot,condition);
+      $('[data-eta]').closest('.your-delivery').hidden=false;
+    }else{
+      status.textContent='Waiting for trial to start';
+    }
+  }catch{
+    status.textContent='Reconnecting to trial…';
+  }
+  // Schedule after completion so slow reads cannot overwrite newer snapshots.
+  setTimeout(syncTrial,100);
+}
+
+if(trialId!==null){
+  $('[data-eta]').closest('.your-delivery').hidden=true;
+  $$('[data-enhanced], [data-baseline]').forEach(el=>el.hidden=true);
+  $('[data-map-status]').textContent='Connecting to trial…';
+  syncTrial();
+}else{
+  resetScenario();
+}
+
+async function bootMap(){
+  try{
+    if(!window.PIXI&&document.readyState!=='complete')await new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+    map=new PixelOfficeMap($('[data-map-host]'),{onSelect:id=>selectPerson(id,'map'),onPan:camera=>record('map_panned',{camera})});await map.init();
+    $('[data-map-loading]').hidden=true;if(simulation)map.update(simulation.getSnapshot(),condition);setZoom(1);
+    record('map_ready',{renderer:map.rendererName,version:window.PIXI?.VERSION||'compatibility'});
+  }catch(error){
+    playing=false;const loading=$('[data-map-loading]');loading.classList.add('map-error');loading.replaceChildren();
+    const title=document.createElement('strong');title.textContent='The office map could not start.';
+    const detail=document.createElement('span');detail.textContent='Try a browser with WebGL enabled. The delivery queue is still available.';
+    const retry=document.createElement('button');retry.className='secondary-button';retry.textContent='Reload map';retry.addEventListener('click',()=>location.reload());loading.append(title,detail,retry);
+    record('map_initialization_error',{message:error.message});console.error('Delibird map:',error);if(simulation)render(simulation.getSnapshot());
+  }
+}
+bootMap();
+function frame(now){
+  const delta=Math.max(0,(now-lastFrame)/1000);lastFrame=now;
+  if(playing&&!simulation.state.finished)simulation.advance(delta*(studyMode?1:SIMULATION_CONFIG.secondsPerRealSecond)*speed);
+  collectEvents();const snapshot=simulation.getSnapshot();map?.update(snapshot,condition);
+  if(now-uiTime>180){render(snapshot);uiTime=now;}
+  requestAnimationFrame(frame);
+}
+if(trialId===null)requestAnimationFrame(frame);
+
+// Narrow development adapter. A real integration must keep the authoritative clock on the server.
+if(trialId===null)window.delibirdDemo=Object.freeze({
+  getSnapshot:()=>simulation.getSnapshot(),
+  getState:()=>({scriptId,condition,scenarioId,playing,speed,selected,revision:lastRevision}),
+  triggerPriorityChange:()=>{const changed=simulation.applyPriorityEvent();collectEvents();render(simulation.getSnapshot());return changed;},
+  reset:(id=scenarioId)=>resetScenario(id),
+  setCondition:next=>{if(!['baseline','enhanced'].includes(next))throw new Error('Unknown condition');changeCondition(next);},
+  getEventLog:()=>JSON.parse(JSON.stringify(log))
+});
+
+// Compatibility for the original development adapter name.
+window.mochiDemo=window.delibirdDemo;

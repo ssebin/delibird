@@ -1,0 +1,7 @@
+{
+  "name": "delibird-slack-adapter",
+  "private": true,
+  "dependencies": {
+    "@slack/bolt": "^4.0.0"
+  }
+}
