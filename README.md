@@ -54,7 +54,7 @@ Study options supports condition switching, participant codes, study links, and 
 
 For a local shared-clock trial, follow the [trial smoke test](docs/slack-integration.md#local-shared-trial-smoke-test). The normal demo and existing study URLs still run locally in the browser. A shared trial link follows the server clock after refresh.
 
-The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing.
+The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
 
 ## Checks and limits
 
@@ -63,6 +63,6 @@ npm test
 npm run check
 ```
 
-Eleven tests cover priority protection, two genuine delays, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
+Twelve tests cover priority protection, two genuine delays, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
 
 The latest layout could not be browser-tested in the editing environment because local serving and Chrome launch were blocked. See [verification notes](docs/verification.md) for required real-browser checks. The static `dist/` folder can be hosted normally; retain `.openai/hosting.json` for the existing Sites deployment identity.

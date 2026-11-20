@@ -47,4 +47,8 @@ Eleven tests and `npm run check` pass. The command test uses the real trial stor
 
 ## Hosted teammate preview
 
-Automated tests exercise separate Slack member trials, private HTTPS links, hosted HTTP write rejection, and hosted baseline redaction. The user confirmed the local Slack-to-map flow. The hosted deployment and different-laptop test remain pending.
+Automated tests exercise separate Slack member trials, private HTTPS links, hosted HTTP write rejection, and hosted baseline redaction. The user confirmed the local Slack-to-map flow. The user deployed the service to Render. The different-laptop test remains unverified here.
+
+## Slack ETA and arrival DMs
+
+Twelve tests and `npm run check` pass. A stubbed Slack API verifies private channel selection, two ETA messages and one arrival message per trial, condition-specific text, independent recipients, and retry behavior without a map request. The live Slack permissions and notification flow still need a fresh deployed trial.

@@ -50,7 +50,7 @@ npm run start:slack
 
 5. Wait for **Slack Socket Mode started. Test trials are armed.** From the configured test account, enter `/delibird request pen` in a test channel. The private confirmation should include the initial simulation ETA and **Open live map**. Open the link on the computer running Delibird because the map is served on localhost. Repeat the command and confirm the link is the same and the clock continues. Restart the process to arm a new test trial.
 
-The local Slack request and map round trip passed. The hosted round trip still needs verification. The next integration step is a server-side event reader that sends delay and arrival notifications while the map is closed. Use the shared trial event IDs for deduplication.
+The local Slack request and map round trip passed. To test automatic messages, add the notification scopes below before running a fresh trial.
 
 ## Host the teammate preview on Render
 
@@ -63,6 +63,15 @@ Use one Node **Web Service** for the map, trial API, and Slack connection. The p
 5. Stop the local Slack process before testing so only the hosted process receives commands for the app. Wait for **Slack Socket Mode started. Test trials are armed.** Have two teammates use `/delibird request pen` on different laptops. Each should receive a different HTTPS link, and refreshing either map should preserve its own clock.
 
 A trial link grants read access to that trial to anyone who has the link. Keep the links in Slack's private replies. Hosted mode disables the development trial-write endpoints, and baseline responses omit the pending order and reasons. The preview stores trials in memory. A restart or redeploy clears them. Render's free web services can sleep after inactivity, which can stop the Slack connection. Use an always-on instance for unattended testing, or open the hosted homepage and wait for Socket Mode to start before a scheduled free-tier test. [Render web services](https://render.com/docs/web-services) · [Render environment variables](https://render.com/docs/environment-variables) · [Render free service limits](https://render.com/docs/free)
+
+## Enable automatic Slack DMs
+
+1. In the Delibird Slack app settings, open **OAuth & Permissions → Bot Token Scopes** and add `im:write` and `chat:write`. Keep `commands` for the slash command.
+2. Click **Reinstall to Workspace** and approve the new scopes. If Slack issues a different bot token, replace `SLACK_BOT_TOKEN` in Render or in the local environment file used for your test.
+3. Deploy this version and start a fresh trial with `/delibird request pen`. Close the map. In default urgency script A, expect two private messages from Delibird at about 1 and 3 minutes, followed by an arrival message at about 10 minutes 51 seconds. Check the DMs also link to the same map as the confirmation. The simulation clock shown in the message matches the map, and your wall clock will differ. With Render Free, wake the service and wait for Socket Mode before issuing the command.
+4. Test baseline and enhanced in separate runs. Both send the same arrival message and updated ETA. Enhanced also includes the scheduling reason.
+
+The server checks the trial event history every second, independent of browser access. It advances each member's notification cursor after Slack acknowledges the send and retries failures from that cursor. The cursor is in memory alongside the trial. An ambiguous response, such as a network failure after Slack accepts a post, can result in a duplicate. [Slack direct message API](https://docs.slack.dev/reference/methods/conversations.open/) · [Slack message API](https://docs.slack.dev/reference/methods/chat.postMessage/)
 
 ## Proposed contract to agree with Minji
 
@@ -117,6 +126,6 @@ Each run now has scriptId A or B (stored in the snapshot and session-start event
 
 Requests include a pickup source. `delivery_started` contains pickupId and the combined collection/delivery route; `collection_started` and `item_collected` precede `delivery_arrived` and `delivery_completed`. The `collecting` phase lasts eight simulation seconds. Snapshots include itemCollected and collectionRemaining when relevant. Urgency introduces Alex then Erin. Optimization reorders existing requests; it does not create new ones or batch-load items.
 
-Use the same neutral arrival-update wording and triggers for both interface conditions. Reasons and sequence belong only in the proposed interface/messages according to the final protocol. The Slack adapter currently replies to the request command. Scheduled notifications are pending. Demo clock advances 0.75×, while browser study mode advances 1×; use the server-owned clock via shared trial links when connecting Slack. See docs/study-design.md for current times and startup limitations.
+Use the same neutral arrival-update wording and triggers for both interface conditions. Reasons and sequence belong only in the proposed interface/messages according to the final protocol. The Slack adapter replies to the request command and sends automatic ETA updates and arrival DMs when the required scopes are granted. Demo clock advances 0.75×, while browser study mode advances 1×; use the server-owned clock via shared trial links when connecting Slack. See docs/study-design.md for current times and startup limitations.
 
 The full-tab interface keeps queue rows and waiting counts derived from the existing engine snapshot (the active job is excluded from the waiting count). Floating panels and responsive camera fitting are browser presentation only and introduce no new backend fields. Demo controls are now inside Study options.

@@ -1,3 +1,4 @@
+import {createSlackNotifier} from '../scripts/slack/notifications.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createTrialStore} from '../scripts/trials.mjs';
@@ -50,4 +51,67 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
 
   now = 900000;
   assert.match(await request(), /was delivered at/);
+});
+
+test('Slack DMs follow server events, preserve condition, and retry without replaying acknowledged events', async () => {
+  let now = 0;
+  const store = createTrialStore(() => now);
+  const config = {scenarioId: 'urgency', scriptId: 'A', participantId: 'P01'};
+  const baseline = store.arm({...config, condition: 'baseline'});
+  const enhanced = store.arm({...config, condition: 'enhanced', participantId: 'P02'});
+  const posted = [];
+  const opened = [];
+  const errors = [];
+  let failEnhanced = true;
+  const client = {
+    conversations: {
+      async open({users}) {
+        opened.push(users);
+        return {channel: {id: 'D' + users}};
+      }
+    },
+    chat: {
+      async postMessage(payload) {
+        if (payload.channel === 'DU02' && failEnhanced) {
+          failEnhanced = false;
+          throw new Error('Slack temporarily unavailable');
+        }
+        posted.push(payload);
+      }
+    }
+  };
+  const notify = createSlackNotifier({
+    store, trialIds: new Map([['U01', baseline], ['U02', enhanced]]),
+    mapOrigin: 'https://delibird.example', client, now: () => now,
+    onError: error => errors.push(error)
+  });
+
+  await notify();
+  assert.deepEqual(opened, []);
+  store.start(baseline);
+  store.start(enhanced);
+  now = 61000;
+  await Promise.all([notify(), notify()]);
+  assert.equal(errors.length, 1);
+  assert.equal(posted.length, 1);
+  assert.doesNotMatch(posted[0].text, /meeting|current delivery/);
+  assert.match(posted[0].text, /changed to 11:39/);
+  assert.ok(posted[0].text.includes(baseline));
+
+  now += 10000;
+  await notify();
+  assert.equal(posted.length, 2);
+  assert.match(posted[1].text, /meeting/);
+  assert.ok(posted[1].text.includes(enhanced));
+
+  now = 900000;
+  await notify();
+  await notify();
+  assert.deepEqual(opened, ['U01', 'U02']);
+  for (const channel of ['DU01', 'DU02']) {
+    const messages = posted.filter(message => message.channel === channel);
+    assert.equal(messages.length, 3);
+    assert.match(messages[1].text, /estimated arrival has changed/);
+    assert.match(messages[2].text, /has arrived at your desk/);
+  }
 });

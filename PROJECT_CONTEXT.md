@@ -28,8 +28,8 @@ Demo playback is 0.75× real time; `study=1` is real time and hides controls. `s
 
 ## Integration and remaining work
 
-The optional Slack command adapter is implemented. The user verified the local Slack request and map round trip. Hosted teammate mode is implemented and awaits a live deployment. One Node server owns in-memory shared trial clocks and event history. There is no database or real robot telemetry. The adapter shares the trial store with the map; scheduled Slack notifications are pending. Never put tokens in static files. See docs/slack-integration.md.
+The optional Slack command adapter is implemented. The user verified the local Slack request and map round trip. The user deployed the hosted teammate preview on Render and reported fixing the Slack connection. One Node server owns in-memory shared trial clocks and event history. There is no database or real robot telemetry. The adapter shares the trial store with the map; automatic ETA and arrival DMs are implemented and await live verification with the additional Slack scopes. Never put tokens in static files. See docs/slack-integration.md.
 
-Run `npm test` and `npm run check` after functional changes. Eleven automated tests currently pass, including two-event scheduling, collection-before-delivery, efficiency gains, deterministic timing, and route-center collision checks against furniture/walls. They are not physical footprint/path-planning validation.
+Run `npm test` and `npm run check` after functional changes. Twelve automated tests currently pass, including two-event scheduling, collection-before-delivery, efficiency gains, deterministic timing, and route-center collision checks against furniture/walls. They are not physical footprint/path-planning validation.
 
 The current environment blocked the local server listener and Chrome launch, so the latest layout and both renderer paths have **not** been visually verified. See docs/verification.md. Review desktop/mobile layout, artwork/seat alignment, and real-device study startup before participant use. Browser logs measure interaction/visibility, not gaze. Screen recording is an external researcher task.

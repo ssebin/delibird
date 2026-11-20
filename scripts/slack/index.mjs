@@ -1,3 +1,4 @@
+import {createSlackNotifier} from './notifications.mjs';
 import {clockLabel} from '../../dist/simulation/scenarios.js';
 
 export function createRequestHandler({store, trialIds, teamId, mapOrigin}) {
@@ -66,4 +67,6 @@ export async function connectSlack({store, mapOrigin, env = process.env}) {
     await app.stop().catch(() => {});
     throw new Error('Slack Socket Mode startup failed. Check the app installation, tokens, and network.');
   }
+  const notify = createSlackNotifier({store, trialIds, mapOrigin, client: app.client});
+  setInterval(notify, 1000).unref();
 }
