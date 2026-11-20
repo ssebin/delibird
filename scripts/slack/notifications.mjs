@@ -16,9 +16,7 @@ function notificationText(event, {condition, startedAtMs, studyRoom, scriptId}) 
 
 export function createSlackNotifier({store, trialIds, mapOrigin, client, now = Date.now,
   onError = error => console.warn('Delibird Slack notification failed:', error.data?.error ?? error.code ?? 'unknown_error')}) {
-  const deliveries = [...trialIds].map(([userId, trialId]) => ({
-    userId, trialId, revision: 0, channel: null, sending: false, done: false, retryAt: 0
-  }));
+  const deliveries = new Map();
 
   async function flush(delivery) {
     if (delivery.done || delivery.sending || now() < delivery.retryAt) return;
@@ -33,6 +31,7 @@ export function createSlackNotifier({store, trialIds, mapOrigin, client, now = D
             if (!dm.channel?.id) throw new Error('Slack returned no DM channel');
             delivery.channel = dm.channel.id;
           }
+          if (trialIds.get(delivery.userId) !== delivery.trialId) return;
           const mapUrl = new URL('/', mapOrigin);
           mapUrl.searchParams.set('trial', delivery.trialId);
           await client.chat.postMessage({
@@ -58,5 +57,12 @@ export function createSlackNotifier({store, trialIds, mapOrigin, client, now = D
     }
   }
 
-  return () => Promise.all(deliveries.map(flush));
+  return () => Promise.all([...trialIds].map(([userId, trialId]) => {
+    let delivery = deliveries.get(userId);
+    if (delivery?.trialId !== trialId) {
+      delivery = {userId, trialId, revision: 0, channel: delivery?.channel, sending: false, done: false, retryAt: 0};
+      deliveries.set(userId, delivery);
+    }
+    return flush(delivery);
+  }));
 }

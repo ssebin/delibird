@@ -81,3 +81,8 @@ The shared map first connects via server-sent events and falls back to polling i
 ## Pilot log export
 
 Automated checks cover one-trial JSON grouping, filenames, event deduplication, and Slack acceptance timing with a stubbed API. In browser rehearsal, export two sessions from the same browser, verify each export contains only its selected trial, then scroll the enhanced explanation into and out of view and check both viewport events. Confirm the export includes the Slack acceptance timestamps after the map has synced.
+
+
+## Moderator trial assignment
+
+Sixteen tests pass. Automated coverage checks moderator and workspace permissions, roster limits, keeping a running trial intact, starting a fresh session after pickup, and sending notifications for the new assignment. Rehearse the moderator switch in the Slack workspace after setting `SLACK_MODERATOR_USER_ID`.

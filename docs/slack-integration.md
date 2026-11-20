@@ -64,6 +64,21 @@ Use one Node **Web Service** for the map, trial API, and Slack connection. The p
 
 Anyone with the trial link can view that trial and confirm the participant handoff once the robot arrives. Keep the links in Slack's private replies. Hosted mode disables the development arm/start endpoints, and baseline responses omit the pending order and reasons. The preview stores trials in memory. A restart or redeploy clears them. Render's free web services can sleep after inactivity, which can stop the Slack connection. Use an always-on instance for unattended testing, or open the hosted homepage and wait for Socket Mode to start before a scheduled free-tier test. [Render web services](https://render.com/docs/web-services) · [Render environment variables](https://render.com/docs/environment-variables) · [Render free service limits](https://render.com/docs/free)
 
+## Assign a new trial from Slack
+
+Add `SLACK_MODERATOR_USER_ID` under **Render → Delibird → Environment** and set it to the moderator’s Slack member ID. Deploy once to activate it. A local Slack run can use the same key in `.env.slack`.
+
+From that moderator account, assign a trial to a member in `SLACK_TEST_USER_IDS`. For example:
+
+```text
+/delibird arm U123ABC A enhanced urgency D206
+/delibird arm U123ABC B baseline
+```
+
+The second command keeps the member’s last assigned incident type and room. Pass both values to change the room, such as `/delibird arm U123ABC A enhanced urgency D205`. The moderator gets a private confirmation and the exact participant request command. The participant starts the trial from their own account using that request command. After pickup, export the log and arm the next session. The old trial link remains available until the server restarts.
+
+Assignments and active trials are in memory. After any Render restart, check the assignment and arm the intended trial again. A trial already underway must finish pickup before it can be replaced.
+
 ## Enable automatic Slack DMs
 
 1. In the Delibird Slack app settings, open **OAuth & Permissions → Bot Token Scopes** and add `im:write` and `chat:write`. Keep `commands` for the slash command.

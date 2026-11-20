@@ -61,6 +61,45 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   assert.match(await request(), /was delivered at/);
 });
 
+test('only the moderator can arm the next session for an approved participant', async () => {
+  let now = 0;
+  const store = createTrialStore(() => now, () => startedAtMs + now);
+  const trialIds = armSlackTrials(store, {SLACK_TEST_USER_IDS:'U01'});
+  const originalId = trialIds.get('U01');
+  const handle = createRequestHandler({
+    store, trialIds, teamId:'T01', moderatorId:'U99', mapOrigin:'https://delibird.example'
+  });
+  async function send(user, text, team = 'T01') {
+    let response;
+    await handle({
+      command:{user_id:user, team_id:team, text},
+      ack:async()=>{},
+      respond:async value=>{response=value;}
+    });
+    assert.equal(response.response_type,'ephemeral');
+    return response.text;
+  }
+  assert.match(await send('U01','arm U01 B baseline'), /moderator/);
+  assert.match(await send('U99','arm U01 B baseline','T02'), /moderator/);
+  assert.match(await send('U99','arm U02 B baseline'), /outside.*roster/);
+  assert.match(await send('U99','arm U01 X baseline'), /Use/);
+  assert.match(await send('U01','request snack sample'), /confirmed/);
+  assert.match(await send('U99','arm U01 B baseline'), /running trial/);
+  assert.equal(trialIds.get('U01'),originalId);
+
+  now = 900000;
+  assert.ok(store.confirmHandoff(originalId));
+  assert.match(await send('U99','arm <@U01> B baseline efficiency D205'), /Session B · baseline · efficiency · D205/);
+  const nextId = trialIds.get('U01');
+  assert.notEqual(nextId,originalId);
+  assert.equal(store.read(nextId).snapshot,null);
+  assert.match(await send('U99','arm U01 B baseline'), /Armed/);
+  assert.equal(trialIds.get('U01'),nextId);
+  assert.match(await send('U01','request snack sample'), /request confidential document/);
+  assert.match(await send('U01','request confidential document'), new RegExp(nextId));
+  assert.ok(store.read(originalId).snapshot.completed.includes('you'));
+});
+
 test('Slack DMs follow server events, preserve condition, and retry without replaying acknowledged events', async () => {
   let now = 0;
   const store = createTrialStore(() => now, () => startedAtMs + now);
@@ -88,8 +127,9 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
       }
     }
   };
+  const trialIds=new Map([['U01', baseline], ['U02', enhanced]]);
   const notify = createSlackNotifier({
-    store, trialIds: new Map([['U01', baseline], ['U02', enhanced]]),
+    store, trialIds,
     mapOrigin: 'https://delibird.example', client, now: () => now,
     onError: error => errors.push(error)
   });
@@ -131,4 +171,14 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
     assert.match(messages[1].text, /Confirm pickup on the map/);
     assert.ok(messages.every(message => message.text.includes(channel === 'DU01' ? 'snack sample' : 'confidential document')));
   }
+  const next=store.arm({...config,scriptId:'B',condition:'baseline'});
+  trialIds.set('U01',next);
+  store.start(next);
+  now+=181000;
+  await notify();
+  assert.equal(posted.length,5);
+  assert.equal(posted.at(-1).channel,'DU01');
+  assert.ok(posted.at(-1).text.includes(next));
+  assert.deepEqual(opened,['U01','U02']);
+
 });
