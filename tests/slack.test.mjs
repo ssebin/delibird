@@ -53,7 +53,7 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   assert.equal(store.read(secondId).snapshot.time, 0);
   assert.equal(store.read(secondId).config.participantId, 'P02');
 
-  assert.match(await request({user_id:'U04',text:'request confidential document'}), /confidential risk briefing request/);
+  assert.match(await request({user_id:'U04',text:'request confidential document'}), /confidential document request/);
   assert.ok(store.read(documentId).snapshot);
   now = 900000;
   assert.match(await request(), /Confirm pickup on the map/);
@@ -110,7 +110,7 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   await notify();
   assert.equal(posted.length, 2);
   assert.match(posted[1].text, /meeting/);
-  assert.match(posted[1].text, /confidential risk briefing/);
+  assert.match(posted[1].text, /confidential document/);
   assert.ok(posted[1].text.includes(enhanced));
 
   now = 900000;
@@ -123,6 +123,6 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
     assert.match(messages[0].text, /estimated arrival has changed/);
     assert.match(messages[1].text, /has arrived outside D206/);
     assert.match(messages[1].text, /Confirm pickup on the map/);
-    assert.ok(messages.every(message => message.text.includes(channel === 'DU01' ? 'snack sample' : 'confidential risk briefing')));
+    assert.ok(messages.every(message => message.text.includes(channel === 'DU01' ? 'snack sample' : 'confidential document')));
   }
 });

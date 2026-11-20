@@ -11,11 +11,10 @@ export function createRequestHandler({store, trialIds, teamId, mapOrigin}) {
     }
     const previous = store.read(trialId);
     if (!previous) return reply('The Delibird trial is unavailable.');
-    const {item: itemLabel, requestName} = SESSION_SCRIPTS[previous.config.scriptId];
-    const item = itemLabel.toLowerCase();
+    const {item: itemLabel, requestName: item} = SESSION_SCRIPTS[previous.config.scriptId];
     const text = command.text.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (text !== `request ${requestName}` && text !== `request ${item}`) {
-      return reply(`Use \`/delibird request ${requestName}\` to request the item assigned to your trial.`);
+    if (text !== `request ${item}` && text !== `request ${itemLabel.toLowerCase()}`) {
+      return reply(`Use \`/delibird request ${item}\` to request the item assigned to your trial.`);
     }
 
     store.start(trialId);

@@ -39,7 +39,7 @@ SLACK_TEAM_ID=T_YOUR_WORKSPACE_ID
 SLACK_TEST_USER_ID=U_YOUR_MEMBER_ID
 ```
 
-The default trial is P01, urgency, enhanced, script A, D206. Script A assigns a snack sample and script B assigns a confidential risk briefing. Use `/delibird request snack sample` for A and `/delibird request confidential document` for B. A request for the other session’s item returns the assigned command. Set `DELIBIRD_STUDY_ROOM=D206` for Wednesday or `DELIBIRD_STUDY_ROOM=D205` for Friday. On Render, change it under Environment before arming that day’s trials; a restart clears the prior trials. Set `DELIBIRD_PARTICIPANT`, `DELIBIRD_SCENARIO` (`urgency` or `efficiency`), `DELIBIRD_CONDITION` (`baseline` or `enhanced`), and `DELIBIRD_SCRIPT` (`A` or `B`) in the same file to override them.
+The default trial is P01, urgency, enhanced, script A, D206. Script A assigns a snack sample and script B assigns a confidential risk briefing. Use `/delibird request snack sample` for A and `/delibird request confidential document` for B. Slack replies and notifications call the Session B item a confidential document. A request for the other session’s item returns the assigned command. Set `DELIBIRD_STUDY_ROOM=D206` for Wednesday or `DELIBIRD_STUDY_ROOM=D205` for Friday. On Render, change it under Environment before arming that day’s trials; a restart clears the prior trials. Set `DELIBIRD_PARTICIPANT`, `DELIBIRD_SCENARIO` (`urgency` or `efficiency`), `DELIBIRD_CONDITION` (`baseline` or `enhanced`), and `DELIBIRD_SCRIPT` (`A` or `B`) in the same file to override them.
 
 4. Stop any previous `npm start` process so the port is free. Run the following from the project root with Node.js 20.6 or newer.
 

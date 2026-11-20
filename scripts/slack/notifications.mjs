@@ -2,7 +2,7 @@ import {clockLabel, SESSION_SCRIPTS} from '../../dist/simulation/scenarios.js';
 
 function notificationText(event, {condition, startedAtMs, studyRoom, scriptId}) {
   if (event.orderId !== 'you') return null;
-  const item = SESSION_SCRIPTS[scriptId].item.toLowerCase();
+  const item = SESSION_SCRIPTS[scriptId].requestName;
   if (event.type === 'queue_reordered') {
     const eta = clockLabel(event.newEta, {ceil: true, startedAtMs});
     const explanation = condition === 'enhanced' ? ` ${event.summary}` : '';
