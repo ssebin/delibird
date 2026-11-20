@@ -2,7 +2,7 @@
 
 ## Current state
 
-The browser demo and legacy study links run locally. The Node server also supports in-memory shared trials. An armed trial waits for an explicit start, then the server advances `DeliverySimulation` against a monotonic clock. The map polls for snapshots and events with a revision cursor. Refreshing the page recovers the same trial. Restarting the server clears all trials.
+The browser demo and legacy study links run locally. The Node server also supports in-memory shared trials. An armed trial waits for an explicit start, then the server advances `DeliverySimulation` against a monotonic clock. The map streams snapshots and events over one connection and uses the event revision to resume after reconnects. If the stream stalls or is unavailable, the map falls back to polling. Refreshing the page recovers the same trial. Restarting the server clears all trials.
 
 ## Local shared trial smoke test
 

@@ -238,6 +238,61 @@ $('[data-confirm-handoff]').addEventListener('click',async event=>{
 document.addEventListener('visibilitychange',()=>{record('page_visibility_changed',{visibility:document.visibilityState});explanationVisibility();saveLog();});
 window.addEventListener('pagehide',saveLog);
 
+function applyTrialState({config,snapshot,events}){
+  const status=$('[data-map-status]');
+  if(!currentSessionId){
+    ({condition,participantId,scenarioId,scriptId}=config);
+    studyRoom=config.studyRoom??DEFAULT_STUDY_ROOM;
+    currentSessionId=trialId;
+    record('trial_map_opened');
+    saveLog();
+  }
+  if(snapshot){
+    startedAtMs=config.startedAtMs;
+    simulation={state:snapshot,getSnapshot:()=>snapshot,drainEvents:()=>events};
+    playing=!snapshot.finished;
+    collectEvents();
+    render(snapshot);
+    map?.update(snapshot,condition,{smooth:true});
+    $('[data-eta]').closest('.your-delivery').hidden=false;
+  }else{
+    status.hidden=false;
+    status.textContent='Waiting for trial to start';
+  }
+  return !!snapshot?.finished;
+}
+
+function connectTrialStream(){
+  if(typeof EventSource==='undefined'){syncTrial();return;}
+  const source=new EventSource(`/api/trials/${encodeURIComponent(trialId)}/stream?after=${lastRevision}`);
+  let timeout;
+  const fallback=()=>{
+    clearTimeout(timeout);
+    source.close();
+    syncTrial();
+  };
+  function watchStream(){
+    clearTimeout(timeout);
+    timeout=setTimeout(fallback,4000);
+  }
+  source.onmessage=message=>{
+    try{
+      if(applyTrialState(JSON.parse(message.data))){
+        clearTimeout(timeout);
+        source.close();
+      }else{
+        watchStream();
+      }
+    }catch{
+      fallback();
+    }
+  };
+  source.onerror=()=>{
+    if(source.readyState===EventSource.CLOSED)fallback();
+  };
+  watchStream();
+}
+
 async function syncTrial(){
   const status=$('[data-map-status]');
   try{
@@ -249,26 +304,7 @@ async function syncTrial(){
       return;
     }
     if(!response.ok)throw new Error('Trial request failed');
-    const {config,snapshot,events}=await response.json();
-    if(!currentSessionId){
-      ({condition,participantId,scenarioId,scriptId}=config);
-      studyRoom=config.studyRoom??DEFAULT_STUDY_ROOM;
-      currentSessionId=trialId;
-      record('trial_map_opened');
-      saveLog();
-    }
-    if(snapshot){
-      startedAtMs=config.startedAtMs;
-      simulation={state:snapshot,getSnapshot:()=>snapshot,drainEvents:()=>events};
-      playing=!snapshot.finished;
-      collectEvents();
-      render(snapshot);
-      map?.update(snapshot,condition,{smooth:true});
-      $('[data-eta]').closest('.your-delivery').hidden=false;
-    }else{
-      status.hidden=false;
-      status.textContent='Waiting for trial to start';
-    }
+    if(applyTrialState(await response.json()))return;
   }catch{
     status.hidden=false;
     status.textContent='Reconnecting to trial…';
@@ -282,7 +318,7 @@ if(trialId!==null){
   $$('[data-enhanced]').forEach(el=>el.hidden=true);
   $('[data-map-status]').hidden=false;
   $('[data-map-status]').textContent='Connecting to trial…';
-  syncTrial();
+  connectTrialStream();
 }else{
   resetScenario();
 }

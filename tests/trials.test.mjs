@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {EventEmitter} from 'node:events';
 import assert from 'node:assert/strict';
 import {createTrialHandler, createTrialStore} from '../scripts/trials.mjs';
 
@@ -111,4 +112,40 @@ test('trial HTTP handler returns a map link and resumes from an event cursor', a
   assert.deepEqual(delivered.snapshot.completed, ['you']);
   assert.equal(delivered.events.filter(event => event.type === 'handoff_confirmed').length, 1);
 
+});
+
+test('shared trial stream pushes redacted snapshots and resumes at the last event revision', {timeout: 1500}, async () => {
+  let now = 0;
+  const store = createTrialStore(() => now, () => 123456789);
+  const id = store.arm({scenarioId: 'urgency', scriptId: 'A', condition: 'baseline', participantId: 'P01'});
+  store.start(id);
+  const initialRevision = store.read(id).snapshot.revision;
+  const handle = createTrialHandler(store, {hosted: true});
+
+  const res = new EventEmitter();
+  let headers, status;
+  res.writeHead = (code, values) => { status = code; headers = values; };
+  const messages = [];
+  let streamed;
+  const received = new Promise(resolve => { streamed = resolve; });
+  res.write = chunk => {
+    messages.push(JSON.parse(chunk.split('\n')[1].slice('data: '.length)));
+    if (messages.length === 1) now = 301000;
+    else streamed();
+    return true;
+  };
+  res.end = () => res.emit('finish');
+  try {
+    const url = new URL(`http://localhost/api/trials/${id}/stream?after=0`);
+    await handle({method: 'GET', headers: {'last-event-id': String(initialRevision)}}, res, url);
+    assert.equal(status, 200);
+    assert.match(headers['Content-Type'], /^text\/event-stream/);
+    assert.equal(messages[0].events.length, 0);
+    await received;
+    assert.deepEqual(messages[1].snapshot.robot, store.read(id).snapshot.robot);
+    assert.equal(messages[1].snapshot.remainingPath, undefined);
+    assert.ok(messages[1].events.some(event => event.type === 'arrival_updated'));
+  } finally {
+    res.emit('close');
+  }
 });

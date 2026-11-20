@@ -53,7 +53,7 @@ Demo playback advances 0.75 simulated seconds per real second, with optional 2×
 
 Study options supports condition switching, participant codes, study links, and JSON export. Local logs include script/session IDs, simulation events, condition, ETA changes, map interactions, and page visibility. They do not measure gaze or establish attention. Use participant codes, not identifying details. History is bounded and stored locally under `mochi-events-v1`; that legacy key and `window.mochiDemo` alias remain for compatibility. The current adapter is `window.delibirdDemo`.
 
-For a local shared-clock trial, follow the [trial smoke test](docs/slack-integration.md#local-shared-trial-smoke-test). The normal demo and existing study URLs still run locally in the browser. A shared trial link follows the server clock after refresh.
+For a local shared-clock trial, follow the [trial smoke test](docs/slack-integration.md#local-shared-trial-smoke-test). The normal demo and existing study URLs still run locally in the browser. A shared trial link streams positions from the server and follows the same clock after refresh.
 
 Request the assigned item in Slack with `/delibird request snack sample` (Session A) or `/delibird request confidential document` (Session B). The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Set `DELIBIRD_STUDY_ROOM` to `D206` for Wednesday or `D205` for Friday; it defaults to D206. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
 
@@ -64,6 +64,6 @@ npm test
 npm run check
 ```
 
-Thirteen tests cover priority protection, one delay per script, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
+Fourteen tests cover priority protection, one delay per script, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
 
 The latest layout could not be browser-tested in the editing environment because local serving and Chrome launch were blocked. See [verification notes](docs/verification.md) for required real-browser checks. The static `dist/` folder can be hosted normally; retain `.openai/hosting.json` for the existing Sites deployment identity.

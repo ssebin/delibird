@@ -80,6 +80,39 @@ function baselineView({config, snapshot, events}) {
   };
 }
 
+function participantView(state) {
+  return state?.config.condition === 'baseline' ? baselineView(state) : state;
+}
+
+function streamTrial(res, store, id, after) {
+  let state = participantView(store.read(id, after));
+  if (!state) {
+    json(res, 404, {error: 'Trial not found.'});
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'X-Accel-Buffering': 'no'
+  });
+
+  function send(current) {
+    after = current.events.at(-1)?.revision ?? after;
+    // End a stalled stream rather than queueing stale robot positions.
+    if (!res.write(`id: ${after}\ndata: ${JSON.stringify(current)}\n\n`)) res.end();
+  }
+
+  const timer = setInterval(() => {
+    state = participantView(store.read(id, after));
+    send(state);
+    if (state.snapshot?.finished) res.end();
+  }, 100);
+  res.once('close', () => clearInterval(timer));
+  res.once('finish', () => clearInterval(timer));
+  send(state);
+  if (state.snapshot?.finished) res.end();
+}
+
 export function createTrialHandler(store = createTrialStore(), {hosted = false} = {}) {
   return async (req, res, url) => {
     const handoff = /^\/api\/trials\/([a-f0-9-]+)\/confirm-handoff$/.exec(url.pathname);
@@ -120,20 +153,24 @@ export function createTrialHandler(store = createTrialStore(), {hosted = false} 
       }
       return true;
     }
-    const match = /^\/api\/trials\/([a-f0-9-]+)(\/start)?$/.exec(url.pathname);
+    const match = /^\/api\/trials\/([a-f0-9-]+)(?:\/(start|stream))?$/.exec(url.pathname);
     if (!match) return false;
-    const [, id, start] = match;
-    if (start && req.method === 'POST') {
+    const [, id, action] = match;
+    if (action === 'start' && req.method === 'POST') {
       const found = store.start(id);
       json(res, found ? 200 : 404, found ? {id} : {error: 'Trial not found.'});
-    } else if (!start && req.method === 'GET') {
-      const after = Number(url.searchParams.get('after') ?? 0);
+    } else if (action !== 'start' && req.method === 'GET') {
+      const after = Number((action === 'stream' ? req.headers['last-event-id'] : null)
+        ?? url.searchParams.get('after') ?? 0);
       if (!Number.isSafeInteger(after) || after < 0) {
         json(res, 400, {error: 'Invalid revision.'});
         return true;
       }
-      let state = store.read(id, after);
-      if (state?.config.condition === 'baseline') state = baselineView(state);
+      if (action === 'stream') {
+        streamTrial(res, store, id, after);
+        return true;
+      }
+      const state = participantView(store.read(id, after));
       json(res, state ? 200 : 404, state ?? {error: 'Trial not found.'});
     } else {
       json(res, 405, {error: 'Method not allowed.'});

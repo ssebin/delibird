@@ -71,3 +71,8 @@ Shared links blend consecutive nearby positions along straight segments. Turns, 
 ## Participant handoff and Slack item commands
 
 Tests cover both item-specific Slack commands, rejection of the wrong item, arrival without automatic completion, an early confirmation rejection, and one confirmation event across duplicate submissions. Rehearse the hosted flow with the map closed until the arrival DM. Open the map, verify the alert remains visible after refresh, wait at least 30 seconds and confirm that the robot stays parked, then select **I’ve taken it** and verify that it resumes.
+
+
+## Hosted map streaming
+
+The shared map first connects via server-sent events and falls back to polling if the stream stalls. A handler test checks pushed snapshots, reconnect revision, and baseline redaction. After deploy, rehearse the same Slack trial URL on the study network and check motion through turns and the handoff. The simulation speed and ETA calculations are unchanged by the transport.
