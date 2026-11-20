@@ -76,3 +76,8 @@ Tests cover both item-specific Slack commands, rejection of the wrong item, arri
 ## Hosted map streaming
 
 The shared map first connects via server-sent events and falls back to polling if the stream stalls. A handler test checks pushed snapshots, reconnect revision, and baseline redaction. After deploy, rehearse the same Slack trial URL on the study network and check motion through turns and the handoff. The simulation speed and ETA calculations are unchanged by the transport.
+
+
+## Pilot log export
+
+Automated checks cover one-trial JSON grouping, filenames, event deduplication, and Slack acceptance timing with a stubbed API. In browser rehearsal, export two sessions from the same browser, verify each export contains only its selected trial, then scroll the enhanced explanation into and out of view and check both viewport events. Confirm the export includes the Slack acceptance timestamps after the map has synced.

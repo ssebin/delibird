@@ -63,7 +63,7 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
 
 test('Slack DMs follow server events, preserve condition, and retry without replaying acknowledged events', async () => {
   let now = 0;
-  const store = createTrialStore(() => now, () => startedAtMs);
+  const store = createTrialStore(() => now, () => startedAtMs + now);
   const config = {scenarioId: 'urgency', scriptId: 'A', participantId: 'P01'};
   const baseline = store.arm({...config, condition: 'baseline'});
   const enhanced = store.arm({...config, condition: 'enhanced', participantId: 'P02', scriptId: 'B'});
@@ -102,6 +102,9 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   await Promise.all([notify(), notify()]);
   assert.equal(errors.length, 1);
   assert.equal(posted.length, 1);
+  assert.equal(store.read(enhanced).notifications.length, 0);
+  assert.deepEqual(store.read(baseline).notifications.map(({kind,acceptedAt,elapsedSeconds})=>({kind,acceptedAt,elapsedSeconds})),
+    [{kind:'eta_update',acceptedAt:new Date(startedAtMs+now).toISOString(),elapsedSeconds:301}]);
   assert.doesNotMatch(posted[0].text, /meeting|current delivery/);
   assert.match(posted[0].text, /changed to 00:08 KST/);
   assert.ok(posted[0].text.includes(baseline));
@@ -117,6 +120,9 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   await notify();
   await notify();
   assert.deepEqual(opened, ['U01', 'U02']);
+  for(const id of [baseline,enhanced]){
+    assert.deepEqual(store.read(id).notifications.map(entry=>entry.kind), ['eta_update','arrival']);
+  }
   for (const channel of ['DU01', 'DU02']) {
     const messages = posted.filter(message => message.channel === channel);
     assert.equal(messages.length, 2);

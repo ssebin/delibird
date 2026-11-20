@@ -15,7 +15,7 @@ export function createTrialStore(now = () => performance.now(), wallNow = Date.n
         throw new Error('Expected a valid scenario, script, condition, participant code, and optional study room.');
       }
       const id = randomUUID();
-      trials.set(id, {scenarioId, scriptId, condition, participantId, studyRoom, startedAt: null, startedAtMs: null, events: []});
+      trials.set(id, {scenarioId, scriptId, condition, participantId, studyRoom, startedAt: null, startedAtMs: null, events: [], notifications: []});
       return id;
     },
     start(id) {
@@ -36,6 +36,16 @@ export function createTrialStore(now = () => performance.now(), wallNow = Date.n
       this.read(id);
       return trial.simulation?.confirmHandoff() ?? false;
     },
+    recordNotificationAccepted(id, event) {
+      const trial = trials.get(id);
+      if (!trial?.simulation || trial.notifications.some(entry => entry.eventId === event.eventId)) return;
+      trial.notifications.push({
+        eventId: event.eventId,
+        kind: event.type === 'queue_reordered' ? 'eta_update' : 'arrival',
+        acceptedAt: new Date(wallNow()).toISOString(),
+        elapsedSeconds: (now() - trial.startedAt) / 1000
+      });
+    },
     read(id, afterRevision = 0) {
       const trial = trials.get(id);
       if (!trial) return null;
@@ -45,7 +55,7 @@ export function createTrialStore(now = () => performance.now(), wallNow = Date.n
       const elapsed = (now() - trial.startedAt) / 1000;
       const snapshot = simulation.advance(Math.max(0, elapsed - simulation.state.time));
       trial.events.push(...simulation.drainEvents());
-      return {config, snapshot, events: trial.events.filter(event => event.revision > afterRevision)};
+      return {config, snapshot, events: trial.events.filter(event => event.revision > afterRevision), notifications: [...trial.notifications]};
     }
   };
 }
@@ -55,11 +65,12 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function baselineView({config, snapshot, events}) {
+function baselineView({config, snapshot, events, notifications}) {
   if (!snapshot) return {config, snapshot, events};
   const {time, robot, activeOrderId, itemCollected, finished, awaitingConfirmation, forecast, completed} = snapshot;
   return {
     config,
+    notifications,
     snapshot: {
       studyRoom: config.studyRoom, time, robot, finished, awaitingConfirmation,
       activeOrderId: activeOrderId === 'you' ? 'you' : null,

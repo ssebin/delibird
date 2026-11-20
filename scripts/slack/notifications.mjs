@@ -41,6 +41,7 @@ export function createSlackNotifier({store, trialIds, mapOrigin, client, now = D
             unfurl_links: false,
             unfurl_media: false
           });
+          store.recordNotificationAccepted(delivery.trialId, event);
         }
         delivery.revision = event.revision;
         if (event.type === 'delivery_arrived' && event.orderId === 'you') {

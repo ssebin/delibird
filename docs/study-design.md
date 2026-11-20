@@ -67,3 +67,12 @@ For next-time choice, give a concrete comparison with a consistently stated self
 Information amount measures perceived quantity, not whether it is sufficient; add “Was any information missing or unnecessary?” in the interview. Use screen recordings and interaction/visibility logs only as evidence of access and behavior. Active-page duration cannot establish reading, attention, or eye gaze. Obtain the required recording consent through the study process; the website does not record the screen.
 
 Prompts: “What did you think was happening at each ETA change?” “What made this order acceptable or unacceptable?” “Which information did you use to decide whether to keep waiting?” “Was there a point where knowing the reason did not help?” “What did you carry over from the previous session?”
+
+
+## Pilot logging and handoff notes
+
+After each session, close the trial and go to the demo homepage on the same origin and browser profile. In **Study options**, choose the matching participant, session, condition, and room under **Trial log**, then select **Export selected trial**. The filename includes those fields and a short session ID. Export before reconfiguring the deployment or closing an incognito window.
+
+Use the engine’s `simulationSeconds` for the delay and simulated arrival. `slack_notification_accepted` includes `acceptedAt` (UTC) and `acceptedElapsedSeconds` for comparison with map activity. Acceptance means the Slack API acknowledged the DM. A map that has synced since acceptance copies the event into its local log. `explanation_entered_viewport` means at least 25% of the expanded explanation body intersected the visible viewport while the tab was visible. These measures do not show whether the participant read the message or explanation.
+
+For each physical handoff, the moderator can note `Participant | Session | Room | Physical handoff time (HH:MM:SS KST) | Other observations`. Record the moment you give the item to the participant. Keep it separate from the simulated arrival and `handoff_confirmed` click. Use participant codes and note any moderator prompts or interruptions when interpreting the timeline.

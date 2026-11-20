@@ -1,3 +1,4 @@
+import {listTrialLogs,trialLogFilename} from './study-logs.js';
 import {DeliverySimulation} from './simulation/engine.js';
 import {PEOPLE,SCENARIOS,SIMULATION_CONFIG,clockLabel,clockMinutes,LOCATIONS,PICKUPS,DEFAULT_STUDY_ROOM,STUDY_ROOMS,SESSION_SCRIPTS} from './simulation/scenarios.js';
 import {PixelOfficeMap} from './map/pixel-map.js';
@@ -16,11 +17,11 @@ let scriptId=params.get('session')==='B'?'B':'A';
 let speed=1,playing=true,selected='you',explanationOpen=true,map,simulation;
 let renderedQueueKey='',uiTime=0,lastFrame=performance.now(),deliveredAt=null;
 let confirmingHandoff=false;
-let startedAtMs=null,currentSessionId='',lastRevision=0,wasExplanationVisible=false;
+let startedAtMs=null,currentSessionId='',lastRevision=0,wasExplanationVisible=false,explanationInView=false;
 const portraits=Object.fromEntries(Object.keys(PEOPLE).map(id=>[id,portraitDataUrl(id)]));
 const robotImage=createRobotCanvas().toDataURL('image/png');
 let log=[];
-try{const existing=JSON.parse(localStorage.getItem('mochi-events-v1')||'[]');if(Array.isArray(existing))log=existing.slice(-1500);}catch{}
+try{const existing=JSON.parse(localStorage.getItem('mochi-events-v1')||'[]');if(Array.isArray(existing))log=existing.slice(-2000);}catch{}
 function saveLog(){try{localStorage.setItem('mochi-events-v1',JSON.stringify(log.slice(-2000)));}catch{}}
 function record(type,data={}){
   log.push({sessionId:currentSessionId,participantId,scenarioId,scriptId,studyRoom,condition,recordedAt:new Date().toISOString(),elapsedSeconds:simulation?.state.time||0,type,...data});
@@ -31,8 +32,12 @@ function ordinal(n){return n===1?'1st':n===2?'2nd':n===3?'3rd':`${n}th`;}
 function minutesAt(seconds){return clockMinutes(seconds,{ceil:true,startedAtMs});}
 function clock(seconds,options){return clockLabel(seconds,{...options,startedAtMs});}
 function explanationVisibility(){
-  const visible=!!simulation?.state.change&&condition==='enhanced'&&explanationOpen&&document.visibilityState==='visible';
-  if(visible!==wasExplanationVisible){record(visible?'explanation_visible':'explanation_hidden');wasExplanationVisible=visible;}
+  const visible=!!simulation?.state.change&&condition==='enhanced'&&explanationOpen&&
+    explanationInView&&document.visibilityState==='visible'&&!document.body.classList.contains('map-expanded');
+  if(visible!==wasExplanationVisible){
+    record(visible?'explanation_entered_viewport':'explanation_left_viewport',{minimumVisibleFraction:0.25});
+    wasExplanationVisible=visible;saveLog();
+  }
 }
 function collectEvents(){
   for(const event of simulation.drainEvents()){
@@ -183,7 +188,11 @@ $('[data-reason-toggle]').addEventListener('click',()=>{
   $('[data-reason-toggle]').setAttribute('aria-expanded',String(explanationOpen));$('[data-reason-toggle]').setAttribute('aria-label',explanationOpen?'Collapse explanation':'Expand explanation');$('[data-reason-toggle]').textContent=explanationOpen?'−':'+';
   record('explanation_toggled',{expanded:explanationOpen});explanationVisibility();
 });
-$$('[data-settings-open]').forEach(el=>el.addEventListener('click',()=>{$('[data-settings-dialog]').showModal();record('study_options_opened');}));
+$$('[data-settings-open]').forEach(el=>el.addEventListener('click',()=>{
+  updateLogPicker();
+  $('[data-settings-dialog]').showModal();
+  record('study_options_opened');
+}));
 $('[data-settings-close]').addEventListener('click',()=>$('[data-settings-dialog]').close());
 $$('[data-condition]').forEach(el=>el.addEventListener('click',()=>changeCondition(el.dataset.condition)));
 $('[data-participant]').addEventListener('change',event=>{participantId=event.target.value.trim().slice(0,40);record('participant_code_changed');});
@@ -191,11 +200,26 @@ $('[data-study-link]').addEventListener('click',()=>{
   const url=new URL(location.href);url.search='';url.searchParams.set('study','1');url.searchParams.set('condition',condition);url.searchParams.set('scenario',scenarioId);url.searchParams.set('session',scriptId);url.searchParams.set('room',studyRoom);if(participantId)url.searchParams.set('participant',participantId);
   const output=$('[data-link-output]');output.hidden=false;output.value=url.href;output.focus();output.select();record('study_link_created');
 });
+function updateLogPicker(){
+  const select=$('[data-log-trial]');
+  const selectedTrial=select.value;
+  const trials=listTrialLogs(log);
+  select.replaceChildren(...trials.map(trial=>{
+    const option=document.createElement('option');
+    option.value=trial.sessionId;
+    option.textContent=`${trial.participantId||'Demo'} · ${trial.scriptId} · ${trial.condition} · ${trial.studyRoom||'Room unknown'} · ${trial.sessionId.slice(0,8)}`;
+    return option;
+  }));
+  if(trials.some(trial=>trial.sessionId===selectedTrial))select.value=selectedTrial;
+  $('[data-export]').disabled=!trials.length;
+}
 $('[data-export]').addEventListener('click',()=>{
-  record('log_exported');saveLog();
-  const payload={schemaVersion:1,prototypeVersion:'0.1.0',exportedAt:new Date().toISOString(),note:'Scripted simulated deliveries. Visibility and interactions are proxies for exposure, not eye gaze. Stored only in this browser until exported.',records:log};
+  const trial=listTrialLogs(log).find(entry=>entry.sessionId===$('[data-log-trial]').value);
+  if(!trial)return;
+  const {records,shared,...metadata}=trial;
+  const payload={schemaVersion:2,exportedAt:new Date().toISOString(),trial:metadata,records};
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download=`delibird-study-events-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const a=document.createElement('a');a.href=url;a.download=trialLogFilename(trial);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 $('[data-zoom-in]').addEventListener('click',()=>setZoom((map?.zoom||1)+.25));
 $('[data-zoom-out]').addEventListener('click',()=>setZoom((map?.zoom||1)-.25));
@@ -206,6 +230,7 @@ function setMapExpanded(expanded){
   $('[data-map-expand]').setAttribute('aria-pressed',String(expanded));
   $('[data-map-expand]').setAttribute('aria-label',expanded?'Show delivery panel':'Hide delivery panel');
   map?.resize();
+  explanationVisibility();
 }
 $('[data-map-expand]').addEventListener('click',()=>{
   const expanded=!document.body.classList.contains('map-expanded');
@@ -235,16 +260,23 @@ $('[data-confirm-handoff]').addEventListener('click',async event=>{
     errorNotice.hidden=false;
   }
 });
+if(typeof IntersectionObserver!=='undefined'){
+  const explanationObserver=new IntersectionObserver(([entry])=>{
+    explanationInView=entry.isIntersecting&&entry.intersectionRatio>=0.25;
+    explanationVisibility();
+  },{threshold:0.25});
+  explanationObserver.observe($('[data-reason-body]'));
+}
 document.addEventListener('visibilitychange',()=>{record('page_visibility_changed',{visibility:document.visibilityState});explanationVisibility();saveLog();});
 window.addEventListener('pagehide',saveLog);
 
-function applyTrialState({config,snapshot,events}){
+function applyTrialState({config,snapshot,events,notifications=[]}){
   const status=$('[data-map-status]');
   if(!currentSessionId){
     ({condition,participantId,scenarioId,scriptId}=config);
     studyRoom=config.studyRoom??DEFAULT_STUDY_ROOM;
     currentSessionId=trialId;
-    record('trial_map_opened');
+    record('trial_map_opened',{elapsedSeconds:snapshot?.time??0,startedAtMs:config.startedAtMs});
     saveLog();
   }
   if(snapshot){
@@ -252,6 +284,14 @@ function applyTrialState({config,snapshot,events}){
     simulation={state:snapshot,getSnapshot:()=>snapshot,drainEvents:()=>events};
     playing=!snapshot.finished;
     collectEvents();
+    for(const notification of notifications){
+      if(log.some(entry=>entry.notificationId===notification.eventId))continue;
+      record('slack_notification_accepted',{
+        notificationId:notification.eventId,kind:notification.kind,
+        acceptedAt:notification.acceptedAt,acceptedElapsedSeconds:notification.elapsedSeconds
+      });
+      saveLog();
+    }
     render(snapshot);
     map?.update(snapshot,condition,{smooth:true});
     $('[data-eta]').closest('.your-delivery').hidden=false;

@@ -124,3 +124,8 @@ html,body{height:100%;overflow:hidden}
 .arrival-confirmation h3{font-size:13px;margin:0 0 4px}
 .arrival-confirmation p{font-size:11px;color:var(--sub);margin:0 0 10px}
 .arrival-confirmation [data-handoff-error]{margin:8px 0 0;color:var(--amber)}
+
+.trial-log-export{display:grid;gap:6px;margin-top:14px}
+.trial-log-export .field-label{margin:0}
+.trial-log-export select{min-width:0;width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.trial-log-export button{justify-self:start}
