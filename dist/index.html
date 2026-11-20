@@ -16,20 +16,30 @@
   <div class="page-shell">
     <header class="site-header">
       <a class="brand" href="./" aria-label="Delibird home"><span class="brand-sprite"><img data-robot-image alt="" width="40" height="40"></span><span><strong>Delibird<span class="brand-period">.</span></strong><small>OFFICE DELIVERY</small></span></a>
-      <nav aria-label="Main navigation"><span class="nav-current">Delivery map</span><button class="text-button" type="button" data-about-open>How it works <span aria-hidden="true">↗</span></button></nav>
-      <div class="header-tools"><div class="scenario-clock"><strong data-clock>11:30</strong><small>Simulation time</small></div><span class="prototype-tag">Simulated office</span><button class="icon-button settings-button" type="button" data-settings-open aria-label="Open study options">⚙</button></div>
+      <div class="header-tools"><div class="scenario-clock"><strong data-clock>11:30</strong><small>Simulation time</small></div><button class="icon-button settings-button" type="button" data-settings-open aria-label="Open study options">⚙</button></div>
     </header>
 
     <div class="workspace">
-      <aside class="delivery-sidebar" aria-label="Your delivery and service order">
+      <aside class="delivery-sidebar" aria-label="Delivery information">
         <section class="your-delivery">
-          <div class="section-overline"><span>YOUR DELIVERY</span><span class="request-code">DB–102</span></div>
-          <div class="parcel-heading"><div class="pixel-parcel" aria-hidden="true"><i></i></div><div><h2>Pen</h2><p>To your desk · Open office</p></div></div>
-          <div class="eta-label" data-eta-label>Estimated arrival</div>
-          <div class="eta-row"><strong class="eta-value" data-eta>11:39</strong><span class="position-pill" data-position>2nd in line</span></div>
-          <div class="arrival-caption" data-arrival-caption><span class="tiny-dot"></span>Your request is in the queue</div>
-          <p class="delay-notice" data-delay-notice role="status" hidden></p><div class="delivery-detail"><span>Requested at <strong>11:30</strong></span><span data-wait>About 9 min</span></div>
+          <div class="section-overline">Your delivery</div>
+          <div class="parcel-heading"><div class="pixel-parcel" aria-hidden="true"><i></i></div><div><h2 data-study-item>Snack sample</h2><p data-study-destination>D206</p></div></div>
+          <div class="delivery-timing">
+            <div>
+              <div class="eta-label" data-eta-label>Estimated arrival</div>
+              <strong class="eta-value" data-eta>11:39</strong>
+            </div>
+            <div class="delivery-timing-meta" data-enhanced>
+              <span data-wait>About 9 min</span>
+              <span class="position-pill" data-position>2nd in line</span>
+            </div>
+          </div>
+          <p class="delay-notice" data-delay-notice role="status" hidden></p>
         </section>
+
+        <p class="map-live-status delivery-live-status" data-map-status hidden></p>
+
+        <section class="robot-status-card" data-enhanced aria-label="Current robot activity"><div class="robot-portrait"><img data-robot-image alt="" width="44" height="44"></div><div class="robot-status-text"><div class="robot-name">DELIBIRD</div><h2 data-next-stop>Research lab</h2><p data-next-description>Delivering research documents to Maya</p></div><div class="robot-state"><span class="status-dot"></span><span data-robot-state>On the move</span></div></section>
 
         <section class="queue-section" data-enhanced>
           <div class="section-heading"><h2>Delivery sequence</h2><span class="subtle-pill" data-queue-count>7 requests</span></div>
@@ -43,24 +53,24 @@
           <div data-reason-body><h3 data-reason-title></h3><p data-reason-text></p><div class="change-facts"><span data-position-change></span><span data-eta-change></span></div><small data-change-time></small></div>
         </section>
 
-        <section class="baseline-details" data-baseline hidden><h2>Delivery details</h2><dl><div><dt>Delivery point</dt><dd>Open office · Desk 10</dd></div><div><dt>Item</dt><dd>Pen</dd></div><div><dt>Status</dt><dd data-baseline-status>Waiting for delivery</dd></div></dl><div class="baseline-note">Workers are shown at assigned seats, not tracked live.</div></section>
         <div class="sidebar-footer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-7 10-7 10S5 16 5 11V6z"></path><path d="M9 11l2 2 4-4"></path></svg>Simulated deliveries · fixed seating plan.</div>
       </aside>
 
       <main class="map-column" id="delivery-map">
         <section class="map-card" aria-labelledby="map-title">
-          <div class="map-card-header"><div class="map-title-group"><h2 id="map-title">Office map</h2><span class="floor-pill">Floor 1</span></div><div class="map-live-status"><span class="status-dot"></span><span data-map-status>Delibird is on the move</span></div></div>
+          <div class="map-card-header">
+            <div class="map-title-group"><h2 id="map-title">Engineering Hall</h2><span class="floor-pill">2F</span></div>
+            <div class="map-tools" aria-label="Map view controls"><button class="map-tool" type="button" data-zoom-in aria-label="Zoom in">+</button><button class="map-tool" type="button" data-zoom-out aria-label="Zoom out">−</button><button class="map-tool fit-tool" type="button" data-zoom-fit aria-label="Fit the whole office">Fit</button><span class="tool-separator"></span><button class="map-tool" type="button" data-map-expand aria-label="Hide delivery panel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"></path></svg></button></div>
+          </div>
           <div class="map-viewport" data-map-host>
             <div class="map-loading" data-map-loading><span class="loader-robot">D</span><strong>Opening the office…</strong></div>
-            <div class="map-tools" aria-label="Map view controls"><button class="map-tool" type="button" data-zoom-in aria-label="Zoom in">+</button><button class="map-tool" type="button" data-zoom-out aria-label="Zoom out">−</button><button class="map-tool fit-tool" type="button" data-zoom-fit aria-label="Fit the whole office">Fit</button><span class="tool-separator"></span><button class="map-tool" type="button" data-map-expand aria-label="Hide delivery panel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"></path></svg></button></div>
-            <div class="map-scale-caption"><span>8 spaces</span><i></i><span>26 tables</span><i></i><span>Fixed seats</span></div>
             <div class="map-pan-hint" data-pan-hint hidden>Drag to explore · Arrow keys to pan</div>
           </div>
-          <div class="map-card-footer"><div class="map-legend"><span><i class="legend-route"></i>Current route</span><span><i class="legend-you"></i>Your desk</span></div><button class="locate-button" type="button" data-locate><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5"></circle><path d="M10 1v4m0 10v4M1 10h4m10 0h4"></path></svg>Find my desk</button></div>
+          <div class="map-card-footer"><div class="map-legend"><span data-enhanced><i class="legend-route"></i>Current route</span><span><i class="legend-you"></i>Your delivery point</span></div><button class="locate-button" type="button" data-locate><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5"></circle><path d="M10 1v4m0 10v4M1 10h4m10 0h4"></path></svg>Find my room</button></div>
         </section>
 
-        <section class="robot-status-card" aria-label="Current robot activity"><div class="robot-portrait"><img data-robot-image alt="" width="44" height="44"></div><div class="robot-status-text"><div class="robot-name">DELIBIRD</div><h2 data-next-stop>Research lab</h2><p data-next-description>Delivering research documents to Maya</p></div><div class="robot-state"><span class="status-dot"></span><span data-robot-state>On the move</span></div></section>
-        <div class="selected-location"><span><span class="selection-dot"></span><span data-selected-location>Your desk · Open office, desk 10</span></span><small>Select a person to locate their delivery.</small></div>
+
+        <div class="selected-location"><span><span class="selection-dot"></span><span data-selected-location>Your delivery point · D206</span></span><small>Select a person to locate their delivery.</small></div>
       </main>
     </div>
 
@@ -68,10 +78,9 @@
   </div>
   <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-announcement></div>
 
-  <dialog class="app-dialog" data-settings-dialog aria-labelledby="settings-heading"><div class="dialog-heading"><div><span class="eyebrow">RESEARCH CONTROLS</span><h2 id="settings-heading">Study options</h2></div><button class="close-button" type="button" data-settings-close aria-label="Close study options">×</button></div><p class="dialog-description">The same scenario and movement run in both conditions.</p><fieldset class="condition-field"><legend>Interface condition</legend><div class="condition-options"><button type="button" data-condition="enhanced" aria-pressed="true"><strong>With explanations</strong><span>Map, ETA, service order, and reasons</span></button><button type="button" data-condition="baseline" aria-pressed="false"><strong>Baseline</strong><span>Map and your delivery ETA</span></button></div></fieldset><label class="field-label" for="participant-id">Participant ID <span>Optional; use a study code</span></label><input id="participant-id" type="text" maxlength="40" autocomplete="off" placeholder="e.g. P01" data-participant><div class="study-link-row"><button type="button" class="secondary-button" data-study-link>Create study-view link</button><button type="button" class="secondary-button" data-export>Export event log <span aria-hidden="true">↓</span></button></div><input class="study-link-output" aria-label="Study-view link" readonly hidden data-link-output>    <section class="demo-controls" aria-label="Research scenario controls" data-demo-controls><div class="demo-description"><span class="demo-kicker">TRY THE PROTOTYPE</span><span class="demo-event-status" data-event-status>A priority change will happen shortly</span></div><div class="playback-controls"><label class="scenario-picker"><span class="sr-only">Scenario</span><select data-scenario><option value="urgency">Urgency-first</option><option value="efficiency">Efficiency-first</option></select></label><button class="primary-button playback-button" type="button" data-play><span data-play-icon aria-hidden="true">Ⅱ</span><span data-play-label>Pause</span></button><button class="secondary-button restart-button" type="button" data-restart aria-label="Restart scenario"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a6 6 0 1 1 0 6M4 2v5h5"></path></svg><span>Restart</span></button><label class="speed-picker"><span class="sr-only">Playback speed</span><select data-speed><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><button class="text-button change-button" type="button" data-trigger>Trigger change <span aria-hidden="true">↗</span></button></div></section>
+  <dialog class="app-dialog" data-settings-dialog aria-labelledby="settings-heading"><div class="dialog-heading"><div><span class="eyebrow">RESEARCH CONTROLS</span><h2 id="settings-heading">Study options</h2></div><button class="close-button" type="button" data-settings-close aria-label="Close study options">×</button></div><p class="dialog-description">The same scenario and movement run in both conditions.</p><fieldset class="condition-field"><legend>Interface condition</legend><div class="condition-options"><button type="button" data-condition="enhanced" aria-pressed="true"><strong>With explanations</strong><span>Map, ETA, service order, and reasons</span></button><button type="button" data-condition="baseline" aria-pressed="false"><strong>Baseline</strong><span>Map and your delivery ETA</span></button></div></fieldset><label class="field-label" for="participant-id">Participant ID <span>Optional; use a study code</span></label><input id="participant-id" type="text" maxlength="40" autocomplete="off" placeholder="e.g. P01" data-participant><div class="study-link-row"><button type="button" class="secondary-button" data-study-link>Create study-view link</button><button type="button" class="secondary-button" data-export>Export event log <span aria-hidden="true">↓</span></button></div><input class="study-link-output" aria-label="Study-view link" readonly hidden data-link-output>    <section class="demo-controls" aria-label="Research scenario controls" data-demo-controls><div class="demo-description"><span class="demo-kicker">TRY THE PROTOTYPE</span><span class="demo-event-status" data-event-status>A priority change will happen shortly</span></div><div class="playback-controls"><label class="scenario-picker"><span class="sr-only">Study session</span><select data-study-script><option value="A">A · Snack sample</option><option value="B">B · Risk briefing</option></select></label><label class="scenario-picker"><span class="sr-only">Study room</span><select data-study-room><option>D206</option><option>D205</option></select></label><label class="scenario-picker"><span class="sr-only">Scenario</span><select data-scenario><option value="urgency">Urgency-first</option><option value="efficiency">Efficiency-first</option></select></label><button class="primary-button playback-button" type="button" data-play><span data-play-icon aria-hidden="true">Ⅱ</span><span data-play-label>Pause</span></button><button class="secondary-button restart-button" type="button" data-restart aria-label="Restart scenario"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a6 6 0 1 1 0 6M4 2v5h5"></path></svg><span>Restart</span></button><label class="speed-picker"><span class="sr-only">Playback speed</span><select data-speed><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><button class="text-button change-button" type="button" data-trigger>Trigger change <span aria-hidden="true">↗</span></button></div></section>
 <p class="dialog-note">The study view hides these controls. Logs record interactions and page visibility, not eye gaze. Slack integration is a future step.</p></dialog>
 
-  <dialog class="app-dialog about-dialog" data-about-dialog aria-labelledby="about-heading"><div class="dialog-heading"><div><span class="eyebrow">A LITTLE CONTEXT</span><h2 id="about-heading">Meet Delibird.</h2></div><button class="close-button" type="button" data-about-close aria-label="Close explanation">×</button></div><div class="about-robot"><img data-robot-image width="72" height="72" alt="Delibird, a cream-colored pixel robot with green eyes"></div><p>Delibird is a shared office delivery robot. This research prototype explores how seeing the service order and the reasons behind changes affects people’s understanding and perceived fairness.</p><div class="about-grid"><div><strong>A bigger little office</strong><span>10 open-office desks, 6 lab desks, 2 meeting tables, 2 reception tables, 2 break-room tables, and 4 service counters.</span></div><div><strong>A repeatable scenario</strong><span>Positions, requests, and delivery times follow a predefined simulation. No physical robot or Slack workspace is connected.</span></div></div><button class="primary-button" type="button" data-about-done>Back to the office</button></dialog>
   <noscript><div class="noscript-warning">Delibird needs JavaScript to animate the office and show the delivery queue.</div></noscript>
 </body>
 </html>

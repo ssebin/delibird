@@ -22,48 +22,39 @@ The proposed interface combines text and queue visualization. This design cannot
 
 Keep incident type between participants and interface within participants as proposed. Counterbalance baseline/proposed order within each incident group. Use script A for the first task and script B for the second, consistently across participants. The current scripts vary incident timing, not office geography, policy, or movement speed.
 
-The second session may benefit from policy learning. Counterbalancing helps but cannot remove this with four participants; ask what they inferred from the first session. Incident comparisons are descriptive and are also affected by different requests and routes. Actual participant wait is approximately 25 seconds longer in route optimization; do not attribute cross-incident rating differences solely to motive.
+The second session may benefit from policy learning. Counterbalancing helps but cannot remove this with four participants; ask what they inferred from the first session. Incident comparisons are descriptive and are also affected by different requests and routes. With the shared D202 pickup route, route optimization takes about 64–88 seconds longer than urgency. Motive, queue changes, and routes still differ across incident groups.
 
-A suggested schedule is 5 min introduction, 15 min session A, 3 min survey, 15 min session B, 3 min survey, and 10 min interview (51 min, with remaining time for transitions). The code does not administer tasks, surveys, physical item handoff, or a fixed 15-minute session timer. Coordinate these manually. Slack is not connected.
+A suggested schedule is 5 min introduction, 15 min session A, 3 min survey, 15 min session B, 3 min survey, and 10 min interview (51 min, with remaining time for transitions). The code does not administer tasks, surveys, physical item handoff, or a fixed 15-minute session timer. Coordinate these manually. The hosted enhanced Slack request, ETA updates, and arrival DM were verified by the team on the earlier script.
 
-Use two matched paper crosswords rather than assuming a crossword and spot-the-difference task have equivalent difficulty. Deliver a pen; show the clue sheet while waiting. Participants can read clues and think, then fill answers when the pen arrives. Pilot for difficulty, engagement, and whether withholding a pen feels contrived. If using two different task types, explicitly treat task type as a confound; four participants cannot balance everything well.
+The planned product-development tasks are a snack review in Session 1 and a fictional confidential product-launch risk briefing in Session 2. Give participants short preparation materials while waiting and provide the physical sample or sealed briefing at simulated arrival. Match the reading and response workload in rehearsal. Task and session order are linked, and each interface appears with both tasks within each incident group. Delibird assigns the item by session. Two trial slots per member are still pending.
 
 Do not force constant map viewing. Permit normal task/map switching. Explain that the office and movement are simulated and workers are represented at fixed assigned seats. Neither the seating plan nor logs constitute live person tracking.
 
 ## Implemented scripts
 
-All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird performs an 8-second collection at each request's source, follows the corridor/aisle route, then performs a 24-second handoff. Your item is a pen from Stationery. Other sources are Print room (Maya, Alex), Storage (Jisoo, Yuna, Erin), Stationery (Hana, Junho), and Pantry (Leo).
+All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird performs an 8-second collection at each request's source, follows the corridor/aisle route, then performs a 24-second handoff. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
 
-| Script | First change | Second change |
+| Session | Single delay | Active delivery at the change |
 | --- | --- | --- |
-| A | 1:00 elapsed | 3:00 elapsed |
-| B | 0:45 elapsed | 2:30 elapsed |
+| A | 5:00 elapsed | Jisoo |
+| B | 3:00 elapsed | Hana |
 
-| Incident | First change | Second change |
-| --- | --- | --- |
-| Urgency | Alex requests meeting printouts and goes after the current delivery. | Erin requests a presentation adapter and goes after the current delivery, before other pending requests. |
-| Route optimization | Already queued Yuna is moved before You to shorten total remaining collection/delivery travel. | Pending Leo and Junho also move before You, using the shorter shared route. |
+Urgency inserts Alex’s printout request immediately after the active delivery. Route optimization reorders existing pending requests, placing Yuna ahead of the participant and saving 454 logical pixels of remaining travel in each script. Both protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
 
-Route optimization currently reorders existing requests; it does **not** simulate a newly submitted nearby request or simultaneous batch loading. The office performs one collection and delivery at a time. The source/recipient geography makes the revised overall order shorter, even though your request waits longer. If the study specifically requires new request arrivals in this condition, change that script and revalidate it before recruitment.
+| Study room | Initial ETA | Urgency A arrival | Urgency B arrival | Optimization A/B arrival |
+| --- | --- | --- | --- | --- |
+| D206 | 6:51 | 7:51 | 7:26 | 8:54 |
+| D205 | 6:47 | 7:47 | 7:22 | 8:50 |
 
-No delivery already in progress is interrupted, including its collection leg. Completed requests stay completed. The two events are selected by elapsed time, with all ETAs calculated by the engine; no UI-only ETA jumps or artificial countdown holds.
-
-From an 11:30 start, the current engine produces these values for both scripts:
-
-| Condition | Initial predicted arrival | After change 1 | After change 2 / actual arrival |
-| --- | --- | --- | --- |
-| Urgency | 6:54 elapsed | 8:48.22 | 10:51.33 |
-| Route optimization | 6:54 elapsed | 8:03.78 | 11:16.44 |
-
-The interface rounds arrival clock times up to the next minute (11:37 initially; urgency 11:39 then 11:41; optimization 11:39 then 11:42). ETA values change only as a consequence of service policy and routes. These timings intentionally differ from the preliminary 5→8→11 and 3→7→11 examples: the implementation uses the same initial route and speed across interfaces and scripts, rather than manufacturing exact displayed delays.
+Times are elapsed and rounded to the nearest second. They use the shared D202 pickup point. The participant is still pending at both scripted delay times. Slack and the shared map anchor the displayed clock to the real trial start and show Korean Standard Time. ETA labels round up to the next minute. Demo playback uses the fictional office clock.
 
 Demo playback runs 0.75 simulation seconds per real second by default. Study URLs run in real time. Use `?study=1&scenario=urgency&condition=baseline&session=A&participant=P01` and change the scenario, condition, session, and participant as assigned. Study view hides researcher controls. Open a fresh session link only when ready: the clock starts on load. Reload starts again; do not reload during a trial. Keep the tab open; backgrounding catches up elapsed time. These instructions apply to legacy study URLs. The local shared trial mode uses an explicit server-side start and survives page refresh. See [the shared trial smoke test](slack-integration.md#local-shared-trial-smoke-test).
 
 ## Information controls
 
-Both interfaces show the same map, fixed seats, robot movement, collection phase, current delivery status, ETA, and neutral arrival-update notice. Enhanced adds service-order ranks, a queue showing source → destination, and a concise cause/consequence explanation. Baseline hides those order/rationale elements. Baseline still permits inferences from visible movement; it is not an information-free condition.
+Both interfaces share the floor artwork, fixed seats, robot movement, ETA, and neutral ETA-update notice. The baseline map shows the robot position and labels the participant’s room. Its status stays generic during other deliveries and changes to “Delibird is delivering your item” after pickup for the participant. Enhanced adds the route, recipient labels, detailed pickup and delivery activity, service order, and the change explanation.
 
-Both changes are logged, while the explanation card shows the latest change. A neutral ETA notice remains visible until reset, updated on the second event. The current interface does not provide a notification history or Slack notifications.
+The change is logged and the enhanced explanation card shows its cause and consequence. The neutral ETA notice stays visible. Slack sends the revised ETA and an arrival DM in both conditions. Enhanced includes the rationale in the ETA DM.
 
 ## Measures and interview refinements
 
@@ -71,7 +62,7 @@ Keep subjective understanding and a short open-ended reconstruction of cause, co
 
 Use separate fairness and acceptance questions: “The service order was fair to me” and “I was willing to accept the extra wait in this situation.” Ask interviewees whose understanding and fairness diverge why. Avoid prompts that assume explanations helped.
 
-For next-time choice, give a concrete comparison with a consistently stated self-collection cost established in the task briefing: “In the same situation, would you request Delibird again or collect the pen yourself?” Follow with a reason and confidence. A bare preference for “robot & interface” mixes attitudes toward the robot and interface.
+For next-time choice, give a concrete comparison with a consistently stated self-collection cost established in the task briefing: “In the same situation, would you request Delibird again or collect the item yourself?” Follow with a reason and confidence. A bare preference for “robot & interface” mixes attitudes toward the robot and interface.
 
 Information amount measures perceived quantity, not whether it is sufficient; add “Was any information missing or unnecessary?” in the interview. Use screen recordings and interaction/visibility logs only as evidence of access and behavior. Active-page duration cannot establish reading, attention, or eye gaze. Obtain the required recording consent through the study process; the website does not record the screen.
 

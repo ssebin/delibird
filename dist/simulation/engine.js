@@ -1,14 +1,16 @@
-import {LOCATIONS,SCENARIOS,SIMULATION_CONFIG,pathLength,routeLengthForQueue,deliveryRoute,PICKUPS,priorityEvents,SESSION_SCRIPTS} from './scenarios.js';
+import {LOCATIONS,SCENARIOS,SIMULATION_CONFIG,pathLength,routeLengthForQueue,deliveryRoute,PICKUPS,priorityEvents,SESSION_SCRIPTS,DEFAULT_STUDY_ROOM,STUDY_ROOMS} from './scenarios.js';
 const EPS=1e-7;
 const clone=value=>JSON.parse(JSON.stringify(value));
 
 /** Pure simulation. UI, PixiJS, wall-clock time, and Slack never decide service order. */
 export class DeliverySimulation {
-  constructor({scenarioId='urgency',sessionId='local-demo',scriptId='A'}={}) {
+  constructor({scenarioId='urgency',sessionId='local-demo',scriptId='A',studyRoom=DEFAULT_STUDY_ROOM}={}) {
     if(!SCENARIOS[scenarioId])throw new Error('Unknown scenario');
     if(!SESSION_SCRIPTS[scriptId])throw new Error('Unknown session script');
+    if(!STUDY_ROOMS.includes(studyRoom))throw new Error('Unknown study room');
+    this.studyRoom=studyRoom;
     this.scenario=SCENARIOS[scenarioId];this.priorityEvents=priorityEvents(scenarioId,scriptId);this.eventIndex=0;
-    this.state={sessionId,scenarioId,scriptId,time:0,revision:0,queue:[...this.scenario.initialQueue],completed:[],activeOrderId:null,robot:{...LOCATIONS.home.position,heading:'down',mode:'moving'},path:[],pathIndex:1,handoffRemaining:0,change:null,eventApplied:false,finished:false};
+    this.state={sessionId,scenarioId,scriptId,studyRoom,time:0,revision:0,queue:[...this.scenario.initialQueue],completed:[],activeOrderId:null,robot:{...LOCATIONS.home.position,heading:'down',mode:'moving'},path:[],pathIndex:1,handoffRemaining:0,change:null,eventApplied:false,finished:false};
     this.events=[];this.lastLocation='home';
     this.emit('session_started',{scenarioId,scriptId});
     this.beginNext();
@@ -21,7 +23,7 @@ export class DeliverySimulation {
   beginNext() {
     const s=this.state;
     if(!s.queue.length){s.finished=true;s.activeOrderId=null;s.robot.mode='idle';s.path=[];this.emit('session_completed');return;}
-    s.itemCollected=false;s.activeOrderId=s.queue[0];s.path=deliveryRoute(this.lastLocation,s.activeOrderId);s.pathIndex=1;s.robot.mode='moving';
+    s.itemCollected=false;s.activeOrderId=s.queue[0];s.path=deliveryRoute(this.lastLocation,s.activeOrderId,this.studyRoom);s.pathIndex=1;s.robot.mode='moving';
     this.emit('delivery_started',{orderId:s.activeOrderId,pickupId:PICKUPS[s.activeOrderId],route:s.path});
   }
   remainingPath() {
@@ -37,7 +39,7 @@ export class DeliverySimulation {
     result[from]=time;
     time+=s.robot.mode==='handoff'?s.handoffRemaining:SIMULATION_CONFIG.handoffSeconds;
     for(const id of s.queue.slice(1)){
-      time+=pathLength(deliveryRoute(from,id))/SIMULATION_CONFIG.pixelsPerSecond+SIMULATION_CONFIG.collectionSeconds;
+      time+=pathLength(deliveryRoute(from,id,this.studyRoom))/SIMULATION_CONFIG.pixelsPerSecond+SIMULATION_CONFIG.collectionSeconds;
       result[id]=time;time+=SIMULATION_CONFIG.handoffSeconds;from=id;
     }
     return result;
@@ -50,8 +52,8 @@ export class DeliverySimulation {
     const desired=incident.reorderedQueue.filter(id=>!s.completed.includes(id));
     s.queue=[s.activeOrderId,...desired.filter(id=>id!==s.activeOrderId)];
     const newEta=this.forecast().you;
-    const beforeDistance=routeLengthForQueue(s.activeOrderId,beforeQueue.slice(1));
-    const afterDistance=routeLengthForQueue(s.activeOrderId,s.queue.slice(1));
+    const beforeDistance=routeLengthForQueue(s.activeOrderId,beforeQueue.slice(1),this.studyRoom);
+    const afterDistance=routeLengthForQueue(s.activeOrderId,s.queue.slice(1),this.studyRoom);
     this.eventIndex++;s.eventApplied=this.eventIndex>=this.priorityEvents.length;
     s.change={at:s.time,orderId:'you',previousPosition:beforeQueue.indexOf('you')+1,newPosition:s.queue.indexOf('you')+1,previousEta,newEta,additionalSeconds:Math.max(0,newEta-previousEta),reasonCode:incident.reasonCode,title:incident.title,summary:incident.summary,beforeQueue,afterQueue:[...s.queue],travelSavedPixels:Math.max(0,beforeDistance-afterDistance)};
     this.emit('queue_reordered',{...s.change,queue:[...s.queue]});

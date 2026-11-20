@@ -2,7 +2,7 @@
 
 ## Product and research
 
-Delibird is a course HRI prototype for Team Min2Bin, not a production robot tracker. Sebin handles the map; Minji handles the planned Slack integration; Minjae handles study design. Working topic: **What About Me? Understanding and Accepting Service Prioritization in a Shared Office Robot.** The pilot explores the difference between understanding a shared-service decision and judging it fair or acceptable. See docs/study-design.md for the updated framing, protocol caveats, actual script timing, and questionnaire suggestions.
+Delibird is a course HRI prototype for Team Min2Bin, not a production robot tracker. Working topic: **What About Me? Understanding and Accepting Service Prioritization in a Shared Office Robot.** The pilot explores the difference between understanding a shared-service decision and judging it fair or acceptable. See docs/study-design.md for the updated framing, protocol caveats, actual script timing, and questionnaire suggestions.
 
 Four participants, incident type between participants (urgency/route optimization), baseline/proposed within participants, counterbalanced interface order. Treat this as an exploratory pilot, not a confirmatory effects or correlations study. The text+queue intervention cannot isolate the contribution of each component. Supplied literature summaries have not been independently verified in this coding session.
 
@@ -11,25 +11,24 @@ Four participants, incident type between participants (urgency/route optimizatio
 - Product and robot name: Delibird.
 - Cozy original top-down pixel-art office; do not copy Stardew assets.
 - Latest user request supersedes the old left-queue preference: map canvas fills the browser tab, with a floating delivery panel on the **right** and a bottom sheet on phones. Camera fit reserves room around overlays. Header gear opens Study options, including demo playback controls. Sequence rows show items, collection sources, destinations, active phase, and engine-derived ETAs; waiting count excludes the active job.
-- 1600 × 800 world, eight spaces, **26 tables**: original 10 open-office desks, 6 lab desks, 2 conference tables, 2 reception tables, 2 break-room tables, plus 4 service counters.
-- New print/storage and pantry/stationery annex connects to the central corridor.
-- Workers occupy fixed seats and never walk around. They represent an assigned seating plan, not live location data. Thirteen background coworkers plus nine named recipients are rendered in both conditions.
-- Delibird travels to each request's collection source, pauses eight seconds, then delivers with a 24-second handoff. Route to Junho now follows a desk aisle rather than the old desk-edge coordinate.
+- 1520 × 880 Engineering Hall second-floor pixel-art plan based on the whole-floor diagram and the updated D-wing photo. The D wing is oriented against D201/D202 and the south connector. Mahogany spans D207 and the adjoining café area. The opening beside the D-wing corridor is left blank. Room interiors and unmarked door approaches are illustrative.
+- Study handoff destinations are D206 for Wednesday and D205 for Friday. Select the room in Study options for the local demo or use `DELIBIRD_STUDY_ROOM` on the Slack server. Both use second-floor corridors only. Stairs and lifts are landmarks.
+- A205 has ten desks, and the map has 26 tables and counters in total. Workers occupy fixed stylized seats. Delibird pauses eight seconds at each pickup, then delivers with a 24-second handoff.
 
 ## Implementation
 
 Buildless HTML/CSS/native JavaScript; vendored PixiJS 8.6.6 with MIT license, original Canvas-created art, WebGL with Canvas compatibility. Run `npm start`, no install. Keep setup simple.
 
-DeliverySimulation is the source of scheduling, movement, collection phases, incidents, and ETAs. Rendering consumes snapshots. Never interrupt the collection/delivery already underway. Both interfaces use identical simulation and art. Baseline hides queue/ranks/reasons, retaining neutral ETA notices, map, and basic activity information.
+DeliverySimulation is the source of scheduling, movement, collection phases, incidents, and ETAs. Rendering consumes snapshots. Never interrupt the collection/delivery already underway. Both interfaces use identical simulation and art. Baseline shows the robot position, personal ETA, and generic activity. It hides the route, coworker labels, pickup details, queue, ranks, and reasons.
 
-Scripts A and B each have two events of the assigned incident type. Times: A at 60/180 seconds; B at 45/150. Urgency inserts Alex then Erin. Route optimization reorders existing pending requests in two steps; both reduce total remaining route distance but delay the participant. No new efficiency requests or batch loading are implemented. Actual pen arrival: urgency 651.33 seconds; optimization 676.44 seconds. These are derived timings, not the preliminary exact ETA-jump examples.
+Each script has one delay. A triggers at 5:00 and B at 3:00 elapsed. Urgency inserts Alex’s request after the active job. Route optimization puts Yuna ahead as part of a revision that saves 454 map pixels. The assigned item arrives outside D205/D206 at about 7:22–7:51 for urgency or 8:50–8:54 for optimization. Slack and the shared map use the same real start time and display KST. Session A assigns the snack sample; Session B assigns the fictional confidential risk briefing. Both are staged at D202. A second trial slot per Slack member is pending.
 
 Demo playback is 0.75× real time; `study=1` is real time and hides controls. `session=A|B` chooses timing script and is included in generated links/logs. Loading/reloading a legacy study URL starts a new local run. A shared `?trial=…` link reads an existing server-owned trial instead. There is no trial countdown, questionnaire, task administration, or physical handoff integration.
 
 ## Integration and remaining work
 
-The optional Slack command adapter is implemented. The user verified the local Slack request and map round trip. The user deployed the hosted teammate preview on Render and reported fixing the Slack connection. One Node server owns in-memory shared trial clocks and event history. There is no database or real robot telemetry. The adapter shares the trial store with the map; automatic ETA and arrival DMs are implemented and await live verification with the additional Slack scopes. Never put tokens in static files. See docs/slack-integration.md.
+The optional Slack command adapter is implemented. The user verified the local Slack request and map round trip. The user deployed the hosted teammate preview on Render and reported fixing the Slack connection. One Node server owns in-memory shared trial clocks and event history. There is no database or real robot telemetry. The adapter shares the trial store with the map; automatic ETA and arrival DMs are implemented and were verified by the user in hosted enhanced mode with the earlier script. Live verification of this timing and clock revision is pending. Never put tokens in static files. See docs/slack-integration.md.
 
-Run `npm test` and `npm run check` after functional changes. Twelve automated tests currently pass, including two-event scheduling, collection-before-delivery, efficiency gains, deterministic timing, and route-center collision checks against furniture/walls. They are not physical footprint/path-planning validation.
+Run `npm test` and `npm run check` after functional changes. Twelve automated tests currently pass, including single-delay scheduling, collection-before-delivery, efficiency gains, deterministic timing, and route-center collision checks against furniture/walls. They are not physical footprint/path-planning validation.
 
 The current environment blocked the local server listener and Chrome launch, so the latest layout and both renderer paths have **not** been visually verified. See docs/verification.md. Review desktop/mobile layout, artwork/seat alignment, and real-device study startup before participant use. Browser logs measure interaction/visibility, not gaze. Screen recording is an external researcher task.

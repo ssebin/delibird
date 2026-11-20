@@ -1,19 +1,21 @@
 import {randomUUID} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
+import {DEFAULT_STUDY_ROOM, STUDY_ROOMS} from '../dist/simulation/floor.js';
 import {DeliverySimulation} from '../dist/simulation/engine.js';
 
-export function createTrialStore(now = () => performance.now()) {
+export function createTrialStore(now = () => performance.now(), wallNow = Date.now) {
   const trials = new Map();
   return {
-    arm({scenarioId, scriptId, condition, participantId} = {}) {
+    arm({scenarioId, scriptId, condition, participantId, studyRoom = DEFAULT_STUDY_ROOM} = {}) {
       if (!['urgency', 'efficiency'].includes(scenarioId)
         || !['A', 'B'].includes(scriptId)
         || !['baseline', 'enhanced'].includes(condition)
+        || !STUDY_ROOMS.includes(studyRoom)
         || typeof participantId !== 'string' || !/^[a-z0-9_-]{1,40}$/i.test(participantId)) {
-        throw new Error('Expected a scenario, script, condition, and participant code.');
+        throw new Error('Expected a valid scenario, script, condition, participant code, and optional study room.');
       }
       const id = randomUUID();
-      trials.set(id, {scenarioId, scriptId, condition, participantId, startedAt: null, events: []});
+      trials.set(id, {scenarioId, scriptId, condition, participantId, studyRoom, startedAt: null, startedAtMs: null, events: []});
       return id;
     },
     start(id) {
@@ -21,17 +23,18 @@ export function createTrialStore(now = () => performance.now()) {
       if (!trial) return false;
       if (trial.startedAt === null) {
         trial.simulation = new DeliverySimulation({
-          sessionId: id, scenarioId: trial.scenarioId, scriptId: trial.scriptId
+          sessionId: id, scenarioId: trial.scenarioId, scriptId: trial.scriptId, studyRoom: trial.studyRoom
         });
         trial.startedAt = now();
+        trial.startedAtMs = wallNow();
       }
       return true;
     },
     read(id, afterRevision = 0) {
       const trial = trials.get(id);
       if (!trial) return null;
-      const {condition, participantId, scenarioId, scriptId, simulation} = trial;
-      const config = {condition, participantId, scenarioId, scriptId};
+      const {condition, participantId, scenarioId, scriptId, studyRoom, simulation} = trial;
+      const config = {condition, participantId, scenarioId, scriptId, studyRoom, startedAtMs: trial.startedAtMs};
       if (!simulation) return {config, snapshot: null, events: []};
       const elapsed = (now() - trial.startedAt) / 1000;
       const snapshot = simulation.advance(Math.max(0, elapsed - simulation.state.time));
@@ -48,11 +51,13 @@ function json(res, status, data) {
 
 function baselineView({config, snapshot, events}) {
   if (!snapshot) return {config, snapshot, events};
-  const {time, robot, activeOrderId, itemCollected, finished, remainingPath, forecast, completed} = snapshot;
+  const {time, robot, activeOrderId, itemCollected, finished, forecast, completed} = snapshot;
   return {
     config,
     snapshot: {
-      time, robot, activeOrderId, itemCollected, finished, remainingPath,
+      studyRoom: config.studyRoom, time, robot, finished,
+      activeOrderId: activeOrderId === 'you' ? 'you' : null,
+      itemCollected: activeOrderId === 'you' && itemCollected,
       forecast: {you: forecast.you}, completed: completed.includes('you') ? ['you'] : [],
       queue: [], change: null, nextIncidentAt: null
     },
@@ -93,7 +98,7 @@ export function createTrialHandler(store = createTrialStore(), {hosted = false} 
         const id = store.arm(JSON.parse(body));
         json(res, 201, {id, mapPath: '/?trial=' + id});
       } catch {
-        json(res, 400, {error: 'Expected scenarioId, scriptId, condition, and participantId.'});
+        json(res, 400, {error: 'Expected scenarioId, scriptId, condition, participantId, and optional studyRoom.'});
       }
       return true;
     }
@@ -110,7 +115,7 @@ export function createTrialHandler(store = createTrialStore(), {hosted = false} 
         return true;
       }
       let state = store.read(id, after);
-      if (hosted && state?.config.condition === 'baseline') state = baselineView(state);
+      if (state?.config.condition === 'baseline') state = baselineView(state);
       json(res, state ? 200 : 404, state ?? {error: 'Trial not found.'});
     } else {
       json(res, 405, {error: 'Method not allowed.'});

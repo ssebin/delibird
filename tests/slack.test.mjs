@@ -5,10 +5,12 @@ import {createTrialStore} from '../scripts/trials.mjs';
 import {armSlackTrials, createRequestHandler} from '../scripts/slack/index.mjs';
 import {clockLabel} from '../dist/simulation/scenarios.js';
 
+const startedAtMs = Date.parse('2026-11-20T23:58:40+09:00');
+
 test('Slack acknowledges first, restricts access, and returns the shared trial URL privately', async () => {
   let now = 0;
-  const store = createTrialStore(() => now);
-  const trialIds = armSlackTrials(store, {SLACK_TEST_USER_IDS: 'U01, U03', DELIBIRD_CONDITION: 'baseline'});
+  const store = createTrialStore(() => now, () => startedAtMs);
+  const trialIds = armSlackTrials(store, {SLACK_TEST_USER_IDS: 'U01, U03', DELIBIRD_CONDITION: 'baseline', DELIBIRD_STUDY_ROOM: 'D205'});
   const trialId = trialIds.get('U01');
   const handle = createRequestHandler({
     store, trialIds, teamId: 'T01', mapOrigin: 'https://delibird.example'
@@ -17,7 +19,7 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   async function request(fields = {}) {
     const calls = [];
     await handle({
-      command: {team_id: 'T01', user_id: 'U01', text: 'request pen', ...fields},
+      command: {team_id: 'T01', user_id: 'U01', text: 'request', ...fields},
       ack: async () => { calls.push('ack'); },
       respond: async payload => { calls.push(payload); }
     });
@@ -33,15 +35,15 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   assert.equal(store.read(trialId).snapshot, null);
 
   const first = await request();
-  assert.ok(first.includes('confirmed'));
-  assert.ok(first.includes(`Estimated arrival: ${clockLabel(store.read(trialId).snapshot.forecast.you, {ceil: true})}`));
+  assert.ok(first.includes('snack sample request to D205 is confirmed'));
+  assert.ok(first.includes(`Estimated arrival: ${clockLabel(store.read(trialId).snapshot.forecast.you, {ceil: true, startedAtMs})}`));
   assert.ok(first.includes(`<https://delibird.example/?trial=${trialId}|Open live map>`));
 
-  now = 61000;
+  now = 301000;
   const repeat = await request();
   assert.match(repeat, /already registered/);
-  assert.ok(repeat.includes(clockLabel(store.read(trialId).snapshot.forecast.you, {ceil: true})));
-  assert.equal(store.read(trialId).snapshot.time, 61);
+  assert.ok(repeat.includes(clockLabel(store.read(trialId).snapshot.forecast.you, {ceil: true, startedAtMs})));
+  assert.ok(Math.abs(store.read(trialId).snapshot.time - 301) < 1e-8);
 
   const secondId = trialIds.get('U03');
   assert.equal(store.read(secondId).snapshot, null);
@@ -55,10 +57,10 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
 
 test('Slack DMs follow server events, preserve condition, and retry without replaying acknowledged events', async () => {
   let now = 0;
-  const store = createTrialStore(() => now);
+  const store = createTrialStore(() => now, () => startedAtMs);
   const config = {scenarioId: 'urgency', scriptId: 'A', participantId: 'P01'};
   const baseline = store.arm({...config, condition: 'baseline'});
-  const enhanced = store.arm({...config, condition: 'enhanced', participantId: 'P02'});
+  const enhanced = store.arm({...config, condition: 'enhanced', participantId: 'P02', scriptId: 'B'});
   const posted = [];
   const opened = [];
   const errors = [];
@@ -90,18 +92,19 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   assert.deepEqual(opened, []);
   store.start(baseline);
   store.start(enhanced);
-  now = 61000;
+  now = 301000;
   await Promise.all([notify(), notify()]);
   assert.equal(errors.length, 1);
   assert.equal(posted.length, 1);
   assert.doesNotMatch(posted[0].text, /meeting|current delivery/);
-  assert.match(posted[0].text, /changed to 11:39/);
+  assert.match(posted[0].text, /changed to 00:07 KST/);
   assert.ok(posted[0].text.includes(baseline));
 
   now += 10000;
   await notify();
   assert.equal(posted.length, 2);
   assert.match(posted[1].text, /meeting/);
+  assert.match(posted[1].text, /confidential risk briefing/);
   assert.ok(posted[1].text.includes(enhanced));
 
   now = 900000;
@@ -110,8 +113,9 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   assert.deepEqual(opened, ['U01', 'U02']);
   for (const channel of ['DU01', 'DU02']) {
     const messages = posted.filter(message => message.channel === channel);
-    assert.equal(messages.length, 3);
-    assert.match(messages[1].text, /estimated arrival has changed/);
-    assert.match(messages[2].text, /has arrived at your desk/);
+    assert.equal(messages.length, 2);
+    assert.match(messages[0].text, /estimated arrival has changed/);
+    assert.match(messages[1].text, /has arrived outside D206/);
+    assert.ok(messages.every(message => message.text.includes(channel === 'DU01' ? 'snack sample' : 'confidential risk briefing')));
   }
 });

@@ -1,5 +1,5 @@
 import {createSlackNotifier} from './notifications.mjs';
-import {clockLabel} from '../../dist/simulation/scenarios.js';
+import {clockLabel, SESSION_SCRIPTS} from '../../dist/simulation/scenarios.js';
 
 export function createRequestHandler({store, trialIds, teamId, mapOrigin}) {
   return async ({command, ack, respond}) => {
@@ -9,23 +9,24 @@ export function createRequestHandler({store, trialIds, teamId, mapOrigin}) {
     if (command.team_id !== teamId || !trialId) {
       return reply('Delibird testing is reserved for approved accounts.');
     }
-    if (!/^request\s+pen$/i.test(command.text.trim())) {
-      return reply('Use `/delibird request pen` to request a pen for the trial.');
+    if (!/^request$/i.test(command.text.trim())) {
+      return reply('Use `/delibird request` to request the item assigned to your trial.');
     }
 
     const previous = store.read(trialId);
     if (!previous) return reply('The Delibird trial is unavailable.');
     store.start(trialId);
-    const {snapshot, events} = previous.snapshot ? previous : store.read(trialId);
+    const {config, snapshot, events} = previous.snapshot ? previous : store.read(trialId);
+    const item = SESSION_SCRIPTS[config.scriptId].item.toLowerCase();
     const arrival = events.find(event => event.type === 'delivery_arrived' && event.orderId === 'you');
     const status = snapshot.completed.includes('you')
-      ? `Your pen was delivered at ${clockLabel(arrival.simulationSeconds)}.`
+      ? `Your ${item} was delivered at ${clockLabel(arrival.simulationSeconds, {startedAtMs: config.startedAtMs})}.`
       : arrival
-        ? 'Delibird is at your desk with your pen.'
-        : `Estimated arrival: ${clockLabel(snapshot.forecast.you, {ceil: true})} (simulation time).`;
+        ? `Delibird is outside ${config.studyRoom} with your ${item}.`
+        : `Estimated arrival: ${clockLabel(snapshot.forecast.you, {ceil: true, startedAtMs: config.startedAtMs})} KST.`;
     const mapUrl = new URL('/', mapOrigin);
     mapUrl.searchParams.set('trial', trialId);
-    const confirmation = previous.snapshot ? 'Your pen request is already registered.' : 'Your pen request is confirmed.';
+    const confirmation = previous.snapshot ? `Your ${item} request is already registered.` : `Your ${item} request to ${config.studyRoom} is confirmed.`;
     return reply(`${confirmation} ${status} <${mapUrl.href}|Open live map>`);
   };
 }
@@ -37,6 +38,7 @@ export function armSlackTrials(store, env) {
     throw new Error('Set SLACK_TEST_USER_IDS to a comma-separated list of Slack member IDs.');
   }
   return new Map(userIds.map((userId, index) => [userId, store.arm({
+    studyRoom: env.DELIBIRD_STUDY_ROOM,
     scenarioId: env.DELIBIRD_SCENARIO ?? 'urgency',
     scriptId: env.DELIBIRD_SCRIPT ?? 'A',
     condition: env.DELIBIRD_CONDITION ?? 'enhanced',

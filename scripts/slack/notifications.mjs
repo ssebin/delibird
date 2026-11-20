@@ -1,14 +1,15 @@
-import {clockLabel} from '../../dist/simulation/scenarios.js';
+import {clockLabel, SESSION_SCRIPTS} from '../../dist/simulation/scenarios.js';
 
-function notificationText(event, condition) {
+function notificationText(event, {condition, startedAtMs, studyRoom, scriptId}) {
   if (event.orderId !== 'you') return null;
+  const item = SESSION_SCRIPTS[scriptId].item.toLowerCase();
   if (event.type === 'queue_reordered') {
-    const eta = clockLabel(event.newEta, {ceil: true});
+    const eta = clockLabel(event.newEta, {ceil: true, startedAtMs});
     const explanation = condition === 'enhanced' ? ` ${event.summary}` : '';
-    return `Your pen's estimated arrival has changed to ${eta} (simulation time).${explanation}`;
+    return `Your ${item}'s estimated arrival has changed to ${eta} KST.${explanation}`;
   }
   if (event.type === 'delivery_arrived') {
-    return `Delibird has arrived at your desk with your pen at ${clockLabel(event.simulationSeconds)} (simulation time).`;
+    return `Delibird has arrived outside ${studyRoom} with your ${item} at ${clockLabel(event.simulationSeconds, {startedAtMs})} KST.`;
   }
   return null;
 }
@@ -25,7 +26,7 @@ export function createSlackNotifier({store, trialIds, mapOrigin, client, now = D
     try {
       const {config, events} = store.read(delivery.trialId, delivery.revision);
       for (const event of events) {
-        const text = notificationText(event, config.condition);
+        const text = notificationText(event, config);
         if (text) {
           if (!delivery.channel) {
             const dm = await client.conversations.open({users: delivery.userId});

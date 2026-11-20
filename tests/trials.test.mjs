@@ -4,21 +4,23 @@ import {createTrialHandler, createTrialStore} from '../scripts/trials.mjs';
 
 test('armed trials wait for start and repeated starts preserve the clock and event revisions', () => {
   let now = 1000;
-  const store = createTrialStore(() => now);
-  const config = {scenarioId: 'urgency', scriptId: 'A', condition: 'baseline', participantId: 'P01'};
+  const store = createTrialStore(() => now, () => 123456789);
+  const config = {scenarioId: 'urgency', scriptId: 'A', condition: 'baseline', participantId: 'P01', studyRoom: 'D205'};
   const id = store.arm(config);
   const other = store.arm({...config, condition: 'enhanced'});
-  assert.deepEqual(store.read(id), {config, snapshot: null, events: []});
+  assert.deepEqual(store.read(id), {config: {...config, startedAtMs: null}, snapshot: null, events: []});
 
   now += 10000;
   store.start(id);
   const first = store.read(id);
   assert.equal(first.snapshot.time, 0);
 
-  now += 61000;
+  now += 301000;
   store.start(id);
   const next = store.read(id, first.snapshot.revision);
-  assert.equal(next.snapshot.time, 61);
+  assert.equal(next.config.startedAtMs, 123456789);
+  assert.ok(Math.abs(next.snapshot.time - 301) < 1e-8);
+  assert.equal(next.snapshot.studyRoom, 'D205');
   assert.equal(next.events.filter(event => event.type === 'queue_reordered').length, 1);
   assert.deepEqual(store.read(id).snapshot, next.snapshot);
   assert.deepEqual(store.read(id, next.snapshot.revision).events, []);
@@ -32,7 +34,7 @@ test('armed trials wait for start and repeated starts preserve the clock and eve
 
 test('trial HTTP handler returns a map link and resumes from an event cursor', async () => {
   let now = 0;
-  const store = createTrialStore(() => now);
+  const store = createTrialStore(() => now, () => 123456789);
   const handle = createTrialHandler(store);
   const hosted = createTrialHandler(store, {hosted: true});
   async function request(path, method = 'GET', body, handler = handle) {
@@ -63,9 +65,9 @@ test('trial HTTP handler returns a map link and resumes from an event cursor', a
   assert.equal((await request(path)).payload.snapshot, null);
   assert.equal((await request(path + '/start', 'POST')).status, 200);
   const initial = (await request(path)).payload;
-  now = 46000;
+  now = 181000;
   const resumed = (await request(path + '?after=' + initial.snapshot.revision)).payload;
-  assert.equal(resumed.snapshot.time, 46);
+  assert.ok(Math.abs(resumed.snapshot.time - 181) < 1e-8);
   assert.ok(resumed.events.every(event => event.revision > initial.snapshot.revision));
   assert.equal(resumed.events.filter(event => event.type === 'queue_reordered').length, 1);
   assert.equal((await request(path + '?after=-1')).status, 400);
@@ -79,10 +81,14 @@ test('trial HTTP handler returns a map link and resumes from an event cursor', a
   assert.equal((await request(baselinePath + '/start', 'POST', undefined, hosted)).status, 405);
   assert.equal(store.read(baseline).snapshot, null);
   store.start(baseline);
-  now += 46000;
+  now += 181000;
   const preview = (await request(baselinePath, 'GET', undefined, hosted)).payload;
   const complete = store.read(baseline);
   assert.deepEqual(preview.snapshot.robot, complete.snapshot.robot);
+  assert.equal(preview.snapshot.studyRoom, 'D206');
+  assert.equal(preview.snapshot.activeOrderId, null);
+  assert.equal(preview.snapshot.remainingPath, undefined);
+  assert.equal(preview.snapshot.itemCollected, false);
   assert.deepEqual(preview.snapshot.queue, []);
   assert.equal(preview.snapshot.change, null);
   assert.deepEqual(preview.snapshot.forecast, {you: complete.snapshot.forecast.you});

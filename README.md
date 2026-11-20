@@ -16,7 +16,7 @@ To continue in Codex, attach the extracted `delibird` folder as a local project.
 
 ## Office and architecture
 
-The world is 1600 × 800 logical pixels, with eight spaces and 26 tables: ten open-office desks, six lab desks, two conference tables, two reception tables, two lunch tables, and four new service counters. Artwork is original code-created pixel art. Fixed seating represents assigned desks, not live person tracking. Routes use corridor/aisle waypoints; update artwork and navigation together.
+The 1520 × 880 pixel-art map follows the Engineering Hall second-floor overview and the updated D-wing plan. It includes Mahogany across D207 and the adjacent café area, both study rooms, and ten desks in A205 with 26 tables and counters overall. Furniture, unmarked door approaches, and room uses are illustrative. Delibird follows the shared corridor geometry and stops outside the assigned study room. Stairs and lifts are landmarks. The opening beside the D-wing corridor is left blank.
 
 | File | Responsibility |
 | --- | --- |
@@ -24,7 +24,8 @@ The world is 1600 × 800 logical pixels, with eight spaces and 26 tables: ten op
 | `dist/app.js` | Playback, condition selection, ETA notices, event logs |
 | `dist/map/art.js` | Office, furniture, seated workers, robot art |
 | `dist/map/pixel-map.js` | PixiJS/Canvas rendering, map labels, camera |
-| `dist/simulation/scenarios.js` | Locations, pickup sources, two-event scripts, routes |
+| `dist/simulation/floor.js` | Second-floor geometry, destinations, and corridor waypoints |
+| `dist/simulation/scenarios.js` | Locations, pickup sources, single-delay scripts, routes |
 | `dist/simulation/engine.js` | Scheduling, movement, collection/handoff timing, ETA |
 | `tests/simulation.test.mjs` | Study behavior and route checks |
 
@@ -32,19 +33,19 @@ PixiJS draws textures created from the original Canvas art. If WebGL is unavaila
 
 ## Scenarios and study links
 
-- Urgency inserts Alex’s printout request, then Erin’s adapter request, ahead of pending requests while protecting the current job.
-- Route optimization moves Yuna ahead, then groups Leo and Junho ahead too. Each revision shortens total remaining travel while delaying You. It reorders existing requests, rather than simulating new nearby arrivals.
+- Urgency inserts Alex’s printout request ahead of pending requests while protecting the current job.
+- Route optimization moves Yuna’s pending request ahead of yours as part of a shorter remaining route.
 - Every request includes a collection trip, eight seconds of collection, the recipient trip, and 24 seconds of handoff.
-- Both interfaces show identical movement, ETA, basic activity, and neutral ETA-update notices. Enhanced adds queue, ranks, and a short reason/consequence card. Baseline hides order and rationale.
+- Both interfaces show identical robot movement, ETA, and neutral ETA-update notices. Baseline shows your delivery summary and a generic activity status that switches to delivering after your item is collected. Enhanced also shows the route, pickup details, queue, ranks, and delay rationale.
 
-Script A has incidents at 1:00 and 3:00 elapsed; B at 0:45 and 2:30. Actual participant arrival is about 10:51 for urgency and 11:16 for route optimization. See [study design and detailed scripts](docs/study-design.md), including the difference from the preliminary timing proposal.
+Session A delivers a snack sample with one delay at 5:00 elapsed. Session B delivers a confidential risk briefing with one delay at 3:00. Both items use the D202 pickup counter. With the current pickup, participant arrival is about 7:22–7:51 for urgency and about 8:50–8:54 for route optimization, depending on script and room. Shared trials show real clock time in KST. See [study design and detailed scripts](docs/study-design.md), including the difference from the preliminary timing proposal.
 
 ```text
-?study=1&scenario=urgency&condition=enhanced&session=A&participant=P01
-?study=1&scenario=efficiency&condition=baseline&session=B&participant=P02
+?study=1&scenario=urgency&condition=enhanced&session=A&room=D206&participant=P01
+?study=1&scenario=efficiency&condition=baseline&session=B&room=D205&participant=P02
 ```
 
-Open Study options using the header gear to switch baseline/explanation views and access scenario, playback, restart, and change controls. The map expand button hides/restores the delivery panel. These camera changes do not change simulation timing or service order.
+Open Study options using the header gear to switch baseline/explanation views and access session, scenario, study room, playback, restart, and change controls. The map expand button hides/restores the delivery panel. These camera changes do not change simulation timing or service order.
 
 Demo playback advances 0.75 simulated seconds per real second, with optional 2×/4× controls. Study view runs in real time and hides researcher controls. A URL starts immediately; reloading starts a new simulation. Keep the trial tab open; elapsed time catches up after backgrounding. The researcher administers the task and 15-minute session separately. Physical robot, surveys, and screen recording are outside this prototype.
 
@@ -54,7 +55,7 @@ Study options supports condition switching, participant codes, study links, and 
 
 For a local shared-clock trial, follow the [trial smoke test](docs/slack-integration.md#local-shared-trial-smoke-test). The normal demo and existing study URLs still run locally in the browser. A shared trial link follows the server clock after refresh.
 
-The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
+The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Set `DELIBIRD_STUDY_ROOM` to `D206` for Wednesday or `D205` for Friday; it defaults to D206. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
 
 ## Checks and limits
 
@@ -63,6 +64,6 @@ npm test
 npm run check
 ```
 
-Twelve tests cover priority protection, two genuine delays, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
+Twelve tests cover priority protection, one delay per script, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
 
 The latest layout could not be browser-tested in the editing environment because local serving and Chrome launch were blocked. See [verification notes](docs/verification.md) for required real-browser checks. The static `dist/` folder can be hosted normally; retain `.openai/hosting.json` for the existing Sites deployment identity.
