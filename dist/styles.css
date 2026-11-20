@@ -119,3 +119,8 @@ html,body{height:100%;overflow:hidden}
 @media(min-width:601px){.baseline-mode .delivery-sidebar{bottom:auto}}
 .baseline-mode .your-delivery{border-bottom:0;padding-bottom:0}
 .baseline-mode .sidebar-footer{display:none}
+
+.arrival-confirmation{margin-top:14px;padding:12px;border:1px solid #cbd6ba;border-radius:8px;background:#edf2e5}
+.arrival-confirmation h3{font-size:13px;margin:0 0 4px}
+.arrival-confirmation p{font-size:11px;color:var(--sub);margin:0 0 10px}
+.arrival-confirmation [data-handoff-error]{margin:8px 0 0;color:var(--amber)}

@@ -25,9 +25,19 @@ test('different frame sizes produce the same state and event sequence',()=>{
 });
 test('both scenarios complete every request exactly once',()=>{
   for(const scenarioId of ['urgency','efficiency']){
-    const sim=new DeliverySimulation({scenarioId});sim.advance(10000);const s=sim.getSnapshot();
+    const sim=new DeliverySimulation({scenarioId});
+    assert.equal(sim.confirmHandoff(),false);
+    const arrival=sim.advance(1000);
+    assert.equal(arrival.awaitingConfirmation,true);
+    assert.equal(arrival.activeOrderId,'you');
+    assert.ok(!arrival.completed.includes('you'));
+    assert.deepEqual(sim.advance(120).robot,arrival.robot);
+    assert.equal(sim.confirmHandoff(),true);
+    assert.equal(sim.confirmHandoff(),true);
+    const s=sim.advance(10000);
     assert.equal(s.finished,true);assert.equal(s.queue.length,0);
     assert.equal(new Set(s.completed).size,s.completed.length);assert.ok(s.completed.includes('you'));
+    assert.equal(sim.drainEvents().filter(e=>e.type==='handoff_confirmed').length,1);
   }
 });
 test('every planned route uses only orthogonal segments and reaches the correct desk',()=>{
@@ -53,6 +63,7 @@ test('each session has one genuine delay without interrupting the current delive
     if(scenarioId==='efficiency')assert.ok(sim.state.change.travelSavedPixels>0);
     assert.equal(sim.state.change.at,at);
     assert.equal(sim.getSnapshot().incidentCount,1);assert.equal(sim.applyPriorityEvent(),false);
+    sim.advance(1200);assert.ok(sim.confirmHandoff());
     sim.advance(1200);assert.ok(sim.state.finished);
     const events=sim.drainEvents();assert.equal(events.filter(e=>e.type==='queue_reordered').length,1);
     for(const id of sim.state.completed){

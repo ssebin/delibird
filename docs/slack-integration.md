@@ -26,10 +26,10 @@ This is a loopback development API. Baseline responses omit the pending order, o
 
 ## Connect a Slack test workspace
 
-The optional Slack adapter uses Bolt with Socket Mode. It arms one trial when the process starts and accepts `/delibird request` from one configured workspace and Slack member. The reply is visible only to that member. Socket Mode uses an outbound connection. [Slack Socket Mode setup](https://docs.slack.dev/tools/bolt-js/concepts/socket-mode/)
+The optional Slack adapter uses Bolt with Socket Mode. It arms one trial when the process starts and accepts an item-specific `/delibird request …` command from one configured workspace and Slack member. The reply is visible only to that member. Socket Mode uses an outbound connection. [Slack Socket Mode setup](https://docs.slack.dev/tools/bolt-js/concepts/socket-mode/)
 
 1. Create a Slack app in your test workspace. Enable **Socket Mode** and generate an app-level token with `connections:write`.
-2. Under **Slash Commands**, add `/delibird` with usage hint `request`. Install the app in the workspace with the `commands` scope. Copy the bot token from **OAuth & Permissions**. [Slack slash command setup](https://docs.slack.dev/interactivity/implementing-slash-commands/)
+2. Under **Slash Commands**, add `/delibird` with usage hint `request snack sample` or `request confidential document`. Install the app in the workspace with the `commands` scope. Copy the bot token from **OAuth & Permissions**. [Slack slash command setup](https://docs.slack.dev/interactivity/implementing-slash-commands/)
 3. Create a local file named `.env.slack` in the project root. It is ignored by Git. Fill in the test workspace ID, member ID, and both tokens locally.
 
 ```dotenv
@@ -39,7 +39,7 @@ SLACK_TEAM_ID=T_YOUR_WORKSPACE_ID
 SLACK_TEST_USER_ID=U_YOUR_MEMBER_ID
 ```
 
-The default trial is P01, urgency, enhanced, script A, D206. Script A assigns a snack sample and script B assigns a confidential risk briefing. The same `/delibird request` command starts either assigned script. Set `DELIBIRD_STUDY_ROOM=D206` for Wednesday or `DELIBIRD_STUDY_ROOM=D205` for Friday. On Render, change it under Environment before arming that day’s trials; a restart clears the prior trials. Set `DELIBIRD_PARTICIPANT`, `DELIBIRD_SCENARIO` (`urgency` or `efficiency`), `DELIBIRD_CONDITION` (`baseline` or `enhanced`), and `DELIBIRD_SCRIPT` (`A` or `B`) in the same file to override them.
+The default trial is P01, urgency, enhanced, script A, D206. Script A assigns a snack sample and script B assigns a confidential risk briefing. Use `/delibird request snack sample` for A and `/delibird request confidential document` for B. A request for the other session’s item returns the assigned command. Set `DELIBIRD_STUDY_ROOM=D206` for Wednesday or `DELIBIRD_STUDY_ROOM=D205` for Friday. On Render, change it under Environment before arming that day’s trials; a restart clears the prior trials. Set `DELIBIRD_PARTICIPANT`, `DELIBIRD_SCENARIO` (`urgency` or `efficiency`), `DELIBIRD_CONDITION` (`baseline` or `enhanced`), and `DELIBIRD_SCRIPT` (`A` or `B`) in the same file to override them.
 
 4. Stop any previous `npm start` process so the port is free. Run the following from the project root with Node.js 20.6 or newer.
 
@@ -48,7 +48,7 @@ npm install --prefix scripts/slack
 npm run start:slack
 ```
 
-5. Wait for **Slack Socket Mode started. Test trials are armed.** From the configured test account, enter `/delibird request` in a test channel. The private confirmation should include the initial simulation ETA and **Open live map**. Open the link on the computer running Delibird because the map is served on localhost. Repeat the command and confirm the link is the same and the clock continues. Restart the process to arm a new test trial.
+5. Wait for **Slack Socket Mode started. Test trials are armed.** From the configured test account, enter `/delibird request snack sample` for the default script in a test channel. The private confirmation should include the initial simulation ETA and **Open live map**. Open the link on the computer running Delibird because the map is served on localhost. Repeat the command and confirm the link is the same and the clock continues. Restart the process to arm a new test trial.
 
 The local Slack request and map round trip passed. To test automatic messages, add the notification scopes below before running a fresh trial.
 
@@ -60,15 +60,15 @@ Use one Node **Web Service** for the map, trial API, and Slack connection. The p
 2. In Render, create a **Web Service** from that repository. Leave the root directory at the repository root. Use one instance.
 3. Set the build command to `npm ci --prefix scripts/slack` and the start command to `npm run start:hosted`.
 4. In the Render **Environment** settings, add `SLACK_APP_TOKEN`, `SLACK_BOT_TOKEN`, and `SLACK_TEAM_ID` using the existing values. Add `SLACK_TEST_USER_IDS` with your member ID and your teammates' IDs, comma separated. Keep the tokens in the host's environment settings. The server uses Render's HTTPS URL automatically, or an explicit `DELIBIRD_PUBLIC_ORIGIN` on another host.
-5. Stop the local Slack process before testing so only the hosted process receives commands for the app. Wait for **Slack Socket Mode started. Test trials are armed.** Have two teammates use `/delibird request` on different laptops. Each should receive a different HTTPS link, and refreshing either map should preserve its own clock.
+5. Stop the local Slack process before testing so only the hosted process receives commands for the app. Wait for **Slack Socket Mode started. Test trials are armed.** Have two teammates request the assigned item on different laptops. Each should receive a different HTTPS link, and refreshing either map should preserve its own clock.
 
-A trial link grants read access to that trial to anyone who has the link. Keep the links in Slack's private replies. Hosted mode disables the development trial-write endpoints, and baseline responses omit the pending order and reasons. The preview stores trials in memory. A restart or redeploy clears them. Render's free web services can sleep after inactivity, which can stop the Slack connection. Use an always-on instance for unattended testing, or open the hosted homepage and wait for Socket Mode to start before a scheduled free-tier test. [Render web services](https://render.com/docs/web-services) · [Render environment variables](https://render.com/docs/environment-variables) · [Render free service limits](https://render.com/docs/free)
+Anyone with the trial link can view that trial and confirm the participant handoff once the robot arrives. Keep the links in Slack's private replies. Hosted mode disables the development arm/start endpoints, and baseline responses omit the pending order and reasons. The preview stores trials in memory. A restart or redeploy clears them. Render's free web services can sleep after inactivity, which can stop the Slack connection. Use an always-on instance for unattended testing, or open the hosted homepage and wait for Socket Mode to start before a scheduled free-tier test. [Render web services](https://render.com/docs/web-services) · [Render environment variables](https://render.com/docs/environment-variables) · [Render free service limits](https://render.com/docs/free)
 
 ## Enable automatic Slack DMs
 
 1. In the Delibird Slack app settings, open **OAuth & Permissions → Bot Token Scopes** and add `im:write` and `chat:write`. Keep `commands` for the slash command.
 2. Click **Reinstall to Workspace** and approve the new scopes. If Slack issues a different bot token, replace `SLACK_BOT_TOKEN` in Render or in the local environment file used for your test.
-3. Deploy this version and start a fresh trial with `/delibird request`. Close the map. In default urgency script A, expect one ETA DM at about 5 minutes, followed by an arrival message at about 7 minutes 51 seconds for D206. Script B sends its ETA DM at about 3 minutes. Check the DMs also link to the same map as the confirmation. The message and map show Korean Standard Time anchored to the actual trial start. With Render Free, wake the service and wait for Socket Mode before issuing the command.
+3. Deploy this version and start a fresh trial with `/delibird request snack sample` for script A. Close the map. In default urgency script A, expect one ETA DM at about 5 minutes, followed by an arrival message at about 8 minutes 24 seconds for D206. Script B sends its ETA DM at about 3 minutes. Open the map from the arrival DM and check that Delibird waits at the study room until you select **I’ve taken it**. Check that the DMs link to the same map as the confirmation. The message and map show Korean Standard Time anchored to the actual trial start. With Render Free, wake the service and wait for Socket Mode before issuing the command.
 4. Test baseline and enhanced in separate runs. Both send the same arrival message and updated ETA. Enhanced also includes the scheduling reason.
 
 The server checks the trial event history every second, independent of browser access. It advances each member's notification cursor after Slack acknowledges the send and retries failures from that cursor. The cursor is in memory alongside the trial. An ambiguous response, such as a network failure after Slack accepts a post, can result in a duplicate. [Slack direct message API](https://docs.slack.dev/reference/methods/conversations.open/) · [Slack message API](https://docs.slack.dev/reference/methods/chat.postMessage/)

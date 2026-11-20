@@ -22,9 +22,9 @@ The proposed interface combines text and queue visualization. This design cannot
 
 Keep incident type between participants and interface within participants as proposed. Counterbalance baseline/proposed order within each incident group. Use script A for the first task and script B for the second, consistently across participants. The current scripts vary incident timing, not office geography, policy, or movement speed.
 
-The second session may benefit from policy learning. Counterbalancing helps but cannot remove this with four participants; ask what they inferred from the first session. Incident comparisons are descriptive and are also affected by different requests and routes. With the shared D202 pickup route, route optimization takes about 64–88 seconds longer than urgency. Motive, queue changes, and routes still differ across incident groups.
+The second session may benefit from policy learning. Counterbalancing helps but cannot remove this with four participants; ask what they inferred from the first session. Incident comparisons are descriptive and are also affected by different requests and routes. With the shared D202 pickup route, route optimization takes about 70–97 seconds longer than urgency. Motive, queue changes, and routes still differ across incident groups.
 
-A suggested schedule is 5 min introduction, 15 min session A, 3 min survey, 15 min session B, 3 min survey, and 10 min interview (51 min, with remaining time for transitions). The code does not administer tasks, surveys, physical item handoff, or a fixed 15-minute session timer. Coordinate these manually. The hosted enhanced Slack request, ETA updates, and arrival DM were verified by the team on the earlier script.
+A suggested schedule is 5 min introduction, 15 min session A, 3 min survey, 15 min session B, 3 min survey, and 10 min interview (51 min, with remaining time for transitions). The researcher hands over the physical item when the arrival alert appears. The participant then confirms pickup on the map. Coordinate the tasks, surveys, and 15-minute session limit manually. The hosted enhanced Slack request, ETA updates, and arrival DM were verified by the team on the earlier script.
 
 The planned product-development tasks are a snack review in Session 1 and a fictional confidential product-launch risk briefing in Session 2. Give participants short preparation materials while waiting and provide the physical sample or sealed briefing at simulated arrival. Match the reading and response workload in rehearsal. Task and session order are linked, and each interface appears with both tasks within each incident group. Delibird assigns the item by session. Two trial slots per member are still pending.
 
@@ -32,7 +32,7 @@ Do not force constant map viewing. Permit normal task/map switching. Explain tha
 
 ## Implemented scripts
 
-All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird performs an 8-second collection at each request's source, follows the corridor/aisle route, then performs a 24-second handoff. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
+All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird performs an 8-second collection at each request's source, follows the corridor/aisle route, then waits 24 seconds for simulated coworker handoffs. For the participant, the map shows an arrival alert and Delibird waits until they select **I’ve taken it**. Arrival and confirmation have separate event timestamps. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
 
 | Session | Single delay | Active delivery at the change |
 | --- | --- | --- |
@@ -43,8 +43,8 @@ Urgency inserts Alex’s printout request immediately after the active delivery.
 
 | Study room | Initial ETA | Urgency A arrival | Urgency B arrival | Optimization A/B arrival |
 | --- | --- | --- | --- | --- |
-| D206 | 6:51 | 7:51 | 7:26 | 8:54 |
-| D205 | 6:47 | 7:47 | 7:22 | 8:50 |
+| D206 | 7:22 | 8:24 | 7:57 | 9:34 |
+| D205 | 7:18 | 8:20 | 7:53 | 9:30 |
 
 Times are elapsed and rounded to the nearest second. They use the shared D202 pickup point. The participant is still pending at both scripted delay times. Slack and the shared map anchor the displayed clock to the real trial start and show Korean Standard Time. ETA labels round up to the next minute. Demo playback uses the fictional office clock.
 

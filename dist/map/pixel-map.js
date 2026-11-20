@@ -103,7 +103,6 @@ export class PixelOfficeMap {
   placeLabels(){
     const place=({el,x,y})=>{el.style.left=`${Math.round(this.offsetX+x*this.scale)}px`;el.style.top=`${Math.round(this.offsetY+y*this.scale)}px`;};
     this.roomLabels.forEach(place);Object.values(this.nameLabels).forEach(place);
-    if(this.snapshot)place({el:this.robotLabel,x:this.snapshot.robot.x,y:this.snapshot.robot.y-28});
   }
   installControls(){
     const canvas=this.canvas;
@@ -144,25 +143,63 @@ export class PixelOfficeMap {
     const p=this.positions[this.selected],color=this.selected==='you'?0x9475b4:0x6d8557;const marks=[[p.x-17,p.y-2,34,4,color,.5]];
     for(const x of [-20,16])for(const y of [-36,-6])marks.push([p.x+x,p.y+y,4,6,color,.7]);return marks;
   }
-  paint(){
+  getRobotPosition(now){
+    const motion=this.robotMotion;
+    if(!motion)return this.snapshot.robot;
+    const progress=Math.min(1,Math.max(0,(now-motion.start)/motion.duration));
+    if(progress===1){
+      this.robotMotion=null;
+      return this.snapshot.robot;
+    }
+    const {x,y}=this.snapshot.robot;
+    return {x:motion.x+(x-motion.x)*progress,y:motion.y+(y-motion.y)*progress};
+  }
+  queueRobotFrame(){
+    if(!this.robotMotion||this.animationFrame!==undefined)return;
+    this.animationFrame=requestAnimationFrame(now=>{
+      this.animationFrame=undefined;
+      this.paint(now);
+      this.queueRobotFrame();
+    });
+  }
+  paint(now=performance.now()){
     if(!this.snapshot)return;
     const s=this.snapshot,frame=this.reduced?0:Math.floor(s.time*1.4)%2,blink=!this.reduced&&Math.floor(s.time)%13===12?2:0;
-    const robotY=Math.round(s.robot.y)-(s.robot.mode==='moving'&&!this.reduced?frame:0);
+    const {x:robotX,y:robotY}=this.getRobotPosition(now);
+    this.robotLabel.style.left=`${Math.round(this.offsetX+robotX*this.scale)}px`;
+    this.robotLabel.style.top=`${Math.round(this.offsetY+(robotY-28)*this.scale)}px`;
     if(this.app){
       this.routeGraphics.clear();for(const [x,y,w,h,color,alpha] of this.routeMarks())this.routeGraphics.rect(x,y,w,h).fill({color,alpha});
       this.selectionGraphics.clear();for(const [x,y,w,h,color,alpha] of this.selectionMarks())this.selectionGraphics.rect(x,y,w,h).fill({color,alpha});
       for(const id of Object.keys(PEOPLE)){this.characters[id].texture=this.characterTextures[id][blink];}
-      this.robot.position.set(Math.round(s.robot.x),robotY);this.robot.texture=s.robot.mode==='handoff'?this.handoffTextures[frame]:this.robotTextures[s.robot.heading][frame];this.app.render();
+      this.robot.position.set(robotX,robotY);this.robot.texture=s.robot.mode==='handoff'?this.handoffTextures[frame]:this.robotTextures[s.robot.heading][frame];this.app.render();
     }else{
       const ctx=this.context;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.canvas.width,this.canvas.height);ctx.imageSmoothingEnabled=false;ctx.save();ctx.translate(this.offsetX,this.offsetY);ctx.scale(this.scale,this.scale);ctx.drawImage(this.officeArt,0,0);
       for(const [x,y,w,h,color,alpha] of [...this.routeMarks(),...this.selectionMarks()]){ctx.globalAlpha=alpha;ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(x,y,w,h);}ctx.globalAlpha=1;
       for(const [id,x,y] of BACKGROUND_PEOPLE)ctx.drawImage(this.peopleArt[id][0],x-12,y-32);
       for(const [id,p] of Object.entries(this.positions))ctx.drawImage(this.peopleArt[id][blink],p.x-12,p.y-32);
-      const art=s.robot.mode==='handoff'?this.handoffArt[frame]:this.robotArt[s.robot.heading][frame];ctx.drawImage(art,Math.round(s.robot.x)-ROBOT_SIZE/2,robotY-Math.round(ROBOT_SIZE*.82),ROBOT_SIZE,ROBOT_SIZE);ctx.restore();
+      const art=s.robot.mode==='handoff'?this.handoffArt[frame]:this.robotArt[s.robot.heading][frame];ctx.drawImage(art,robotX-ROBOT_SIZE/2,robotY-Math.round(ROBOT_SIZE*.82),ROBOT_SIZE,ROBOT_SIZE);ctx.restore();
     }
   }
-  update(snapshot,condition='enhanced'){
-    if(!this.ready)return;this.snapshot=snapshot;this.condition=condition;
+  update(snapshot,condition='enhanced',{smooth=false}={}){
+    if(!this.ready)return;
+    const previous=this.snapshot;
+    const now=performance.now();
+    if(previous!==snapshot){
+      const elapsed=snapshot.time-(previous?.time??snapshot.time);
+      const next=snapshot.robot;
+      const old=previous?.robot;
+      // Blend nearby samples on a straight segment. Long gaps, turns and
+      // pickup/handoff boundaries snap to the authoritative position.
+      const straight=old?.heading===next.heading&&
+        (Math.abs(old.x-next.x)<1e-6||Math.abs(old.y-next.y)<1e-6);
+      const canBlend=smooth&&!this.reduced&&elapsed>0&&elapsed<=0.35&&straight&&
+        old.mode==='moving'&&next.mode==='moving';
+      this.robotMotion=canBlend
+        ? {...this.getRobotPosition(now),start:now,duration:Math.min(180,elapsed*1000)}
+        : null;
+    }
+    this.snapshot=snapshot;this.condition=condition;
     const seat=SEATS[snapshot.studyRoom??DEFAULT_STUDY_ROOM];
     this.positions.you=seat;
     for(const {el} of this.roomLabels){
@@ -174,7 +211,7 @@ export class PixelOfficeMap {
       el.hidden=!this.personSelectable(id);const rank=snapshot.queue.indexOf(id)+1;
       el.querySelector('b').textContent=condition==='enhanced'?(rank?String(rank):'✓'):'';el.classList.toggle('is-selected',id===this.selected);el.classList.toggle('is-delivered',snapshot.completed.includes(id));
     }
-    this.robotLabel.hidden=snapshot.finished;this.robotLabel.textContent=condition==='enhanced'&&snapshot.robot.mode==='handoff'?'handoff':'Delibird';this.placeLabels();this.paint();
+    this.robotLabel.hidden=snapshot.finished;this.robotLabel.textContent=condition==='enhanced'&&snapshot.robot.mode==='handoff'?'handoff':'Delibird';this.placeLabels();this.paint(now);this.queueRobotFrame();
   }
-  destroy(){this.observer?.disconnect();if(this.app)this.app.destroy(true,{children:true,texture:true,textureSource:true});else this.canvas?.remove();this.labels?.remove();}
+  destroy(){if(this.animationFrame!==undefined)cancelAnimationFrame(this.animationFrame);this.observer?.disconnect();if(this.app)this.app.destroy(true,{children:true,texture:true,textureSource:true});else this.canvas?.remove();this.labels?.remove();}
 }

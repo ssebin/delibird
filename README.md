@@ -35,10 +35,10 @@ PixiJS draws textures created from the original Canvas art. If WebGL is unavaila
 
 - Urgency inserts Alex’s printout request ahead of pending requests while protecting the current job.
 - Route optimization moves Yuna’s pending request ahead of yours as part of a shorter remaining route.
-- Every request includes a collection trip, eight seconds of collection, the recipient trip, and 24 seconds of handoff.
+- Every request includes a collection trip, eight seconds of collection, and a trip to the recipient. Coworker handoffs take 24 seconds. At the study room, Delibird waits until the participant selects **I’ve taken it** on the map.
 - Both interfaces show identical robot movement, ETA, and neutral ETA-update notices. Baseline shows your delivery summary and a generic activity status that switches to delivering after your item is collected. Enhanced also shows the route, pickup details, queue, ranks, and delay rationale.
 
-Session A delivers a snack sample with one delay at 5:00 elapsed. Session B delivers a confidential risk briefing with one delay at 3:00. Both items use the D202 pickup counter. With the current pickup, participant arrival is about 7:22–7:51 for urgency and about 8:50–8:54 for route optimization, depending on script and room. Shared trials show real clock time in KST. See [study design and detailed scripts](docs/study-design.md), including the difference from the preliminary timing proposal.
+Session A delivers a snack sample with one delay at 5:00 elapsed. Session B delivers a confidential risk briefing with one delay at 3:00. Both items use the D202 pickup counter. With the current pickup, participant arrival is about 7:53–8:24 for urgency and about 9:30–9:34 for route optimization, depending on script and room. Shared trials show real clock time in KST. See [study design and detailed scripts](docs/study-design.md), including the difference from the preliminary timing proposal.
 
 ```text
 ?study=1&scenario=urgency&condition=enhanced&session=A&room=D206&participant=P01
@@ -55,7 +55,7 @@ Study options supports condition switching, participant codes, study links, and 
 
 For a local shared-clock trial, follow the [trial smoke test](docs/slack-integration.md#local-shared-trial-smoke-test). The normal demo and existing study URLs still run locally in the browser. A shared trial link follows the server clock after refresh.
 
-The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Set `DELIBIRD_STUDY_ROOM` to `D206` for Wednesday or `D205` for Friday; it defaults to D206. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
+Request the assigned item in Slack with `/delibird request snack sample` (Session A) or `/delibird request confidential document` (Session B). The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Set `DELIBIRD_STUDY_ROOM` to `D206` for Wednesday or `D205` for Friday; it defaults to D206. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
 
 ## Checks and limits
 
@@ -64,6 +64,6 @@ npm test
 npm run check
 ```
 
-Twelve tests cover priority protection, one delay per script, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
+Thirteen tests cover priority protection, one delay per script, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
 
 The latest layout could not be browser-tested in the editing environment because local serving and Chrome launch were blocked. See [verification notes](docs/verification.md) for required real-browser checks. The static `dist/` folder can be hosted normally; retain `.openai/hosting.json` for the existing Sites deployment identity.

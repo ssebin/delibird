@@ -10,7 +10,7 @@ export class DeliverySimulation {
     if(!STUDY_ROOMS.includes(studyRoom))throw new Error('Unknown study room');
     this.studyRoom=studyRoom;
     this.scenario=SCENARIOS[scenarioId];this.priorityEvents=priorityEvents(scenarioId,scriptId);this.eventIndex=0;
-    this.state={sessionId,scenarioId,scriptId,studyRoom,time:0,revision:0,queue:[...this.scenario.initialQueue],completed:[],activeOrderId:null,robot:{...LOCATIONS.home.position,heading:'down',mode:'moving'},path:[],pathIndex:1,handoffRemaining:0,change:null,eventApplied:false,finished:false};
+    this.state={sessionId,scenarioId,scriptId,studyRoom,time:0,revision:0,queue:[...this.scenario.initialQueue],completed:[],activeOrderId:null,robot:{...LOCATIONS.home.position,heading:'down',mode:'moving'},path:[],pathIndex:1,handoffRemaining:0,awaitingConfirmation:false,change:null,eventApplied:false,finished:false};
     this.events=[];this.lastLocation='home';
     this.emit('session_started',{scenarioId,scriptId});
     this.beginNext();
@@ -26,6 +26,23 @@ export class DeliverySimulation {
     s.itemCollected=false;s.activeOrderId=s.queue[0];s.path=deliveryRoute(this.lastLocation,s.activeOrderId,this.studyRoom);s.pathIndex=1;s.robot.mode='moving';
     this.emit('delivery_started',{orderId:s.activeOrderId,pickupId:PICKUPS[s.activeOrderId],route:s.path});
   }
+  completeDelivery() {
+    const s=this.state,orderId=s.activeOrderId;
+    s.awaitingConfirmation=false;
+    s.completed.push(orderId);
+    s.queue=s.queue.filter(id=>id!==orderId);
+    this.lastLocation=orderId;
+    this.emit('delivery_completed',{orderId});
+    this.beginNext();
+  }
+  confirmHandoff() {
+    const s=this.state;
+    if(s.completed.includes('you'))return true;
+    if(!s.awaitingConfirmation)return false;
+    this.emit('handoff_confirmed',{orderId:'you'});
+    this.completeDelivery();
+    return true;
+  }
   remainingPath() {
     const s=this.state;
     return ['moving','collecting'].includes(s.robot.mode)?[{x:s.robot.x,y:s.robot.y},...s.path.slice(s.pathIndex)]:[];
@@ -37,6 +54,7 @@ export class DeliverySimulation {
     if(['moving','collecting'].includes(s.robot.mode))time+=pathLength(this.remainingPath())/SIMULATION_CONFIG.pixelsPerSecond;
     if(!s.itemCollected)time+=s.robot.mode==='collecting'?s.collectionRemaining:SIMULATION_CONFIG.collectionSeconds;
     result[from]=time;
+    if(s.awaitingConfirmation)return result;
     time+=s.robot.mode==='handoff'?s.handoffRemaining:SIMULATION_CONFIG.handoffSeconds;
     for(const id of s.queue.slice(1)){
       time+=pathLength(deliveryRoute(from,id,this.studyRoom))/SIMULATION_CONFIG.pixelsPerSecond+SIMULATION_CONFIG.collectionSeconds;
@@ -78,18 +96,21 @@ export class DeliverySimulation {
         continue;
       }
       if(s.robot.mode==='handoff'){
+        if(s.awaitingConfirmation){
+          const step=Math.min(remaining,untilEvent);
+          s.time+=step;remaining-=step;
+          continue;
+        }
         const step=Math.min(remaining,s.handoffRemaining,untilEvent);
         s.time+=step;s.handoffRemaining-=step;remaining-=step;
-        if(s.handoffRemaining<=EPS){
-          const orderId=s.activeOrderId;
-          s.completed.push(orderId);s.queue=s.queue.filter(id=>id!==orderId);this.lastLocation=orderId;
-          this.emit('delivery_completed',{orderId});this.beginNext();
-        }
+        if(s.handoffRemaining<=EPS)this.completeDelivery();
         continue;
       }
       const target=s.path[s.pathIndex];
       if(!target){
-        s.robot.mode='handoff';s.handoffRemaining=SIMULATION_CONFIG.handoffSeconds;
+        s.robot.mode='handoff';
+        s.awaitingConfirmation=s.activeOrderId==='you';
+        s.handoffRemaining=s.awaitingConfirmation?0:SIMULATION_CONFIG.handoffSeconds;
         this.emit('delivery_arrived',{orderId:s.activeOrderId});continue;
       }
       const dx=target.x-s.robot.x,dy=target.y-s.robot.y,distance=Math.hypot(dx,dy);

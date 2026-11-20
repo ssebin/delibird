@@ -9,20 +9,22 @@ export function createRequestHandler({store, trialIds, teamId, mapOrigin}) {
     if (command.team_id !== teamId || !trialId) {
       return reply('Delibird testing is reserved for approved accounts.');
     }
-    if (!/^request$/i.test(command.text.trim())) {
-      return reply('Use `/delibird request` to request the item assigned to your trial.');
-    }
-
     const previous = store.read(trialId);
     if (!previous) return reply('The Delibird trial is unavailable.');
+    const {item: itemLabel, requestName} = SESSION_SCRIPTS[previous.config.scriptId];
+    const item = itemLabel.toLowerCase();
+    const text = command.text.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (text !== `request ${requestName}` && text !== `request ${item}`) {
+      return reply(`Use \`/delibird request ${requestName}\` to request the item assigned to your trial.`);
+    }
+
     store.start(trialId);
     const {config, snapshot, events} = previous.snapshot ? previous : store.read(trialId);
-    const item = SESSION_SCRIPTS[config.scriptId].item.toLowerCase();
-    const arrival = events.find(event => event.type === 'delivery_arrived' && event.orderId === 'you');
-    const status = snapshot.completed.includes('you')
-      ? `Your ${item} was delivered at ${clockLabel(arrival.simulationSeconds, {startedAtMs: config.startedAtMs})}.`
-      : arrival
-        ? `Delibird is outside ${config.studyRoom} with your ${item}.`
+    const delivered = events.find(event => event.type === 'delivery_completed' && event.orderId === 'you');
+    const status = delivered
+      ? `Your ${item} was delivered at ${clockLabel(delivered.simulationSeconds, {startedAtMs: config.startedAtMs})} KST.`
+      : snapshot.awaitingConfirmation
+        ? `Delibird is at ${config.studyRoom} with your ${item}. Confirm pickup on the map.`
         : `Estimated arrival: ${clockLabel(snapshot.forecast.you, {ceil: true, startedAtMs: config.startedAtMs})} KST.`;
     const mapUrl = new URL('/', mapOrigin);
     mapUrl.searchParams.set('trial', trialId);

@@ -61,3 +61,13 @@ A/B issue one genuine delay at 300/180 seconds and preserve the active delivery.
 ## Second-floor study map
 
 The geometry test samples both room configurations through corridor routes and checks every sampled point against room interiors. The single-delay test covers both scripts, both incident types, and both study rooms. Slack tests cover a D205 snack request confirmation, plus snack and confidential risk briefing updates and arrivals. Check that the open-to-1F space remains blank and the pickup status stays in the delivery panel. The overlay and building landmarks need a real-browser comparison with the supplied plans. Door approaches inferred from the drawings need an on-site check before the pilot.
+
+
+## Shared map motion
+
+Shared links blend consecutive nearby positions along straight segments. Turns, stops, and reconnects draw the latest authoritative position. The simulation speed is 20 map pixels per second in both conditions. Automated coverage checks interpolation boundaries and updated ETA behavior. Browser verification of the updated motion remains pending.
+
+
+## Participant handoff and Slack item commands
+
+Tests cover both item-specific Slack commands, rejection of the wrong item, arrival without automatic completion, an early confirmation rejection, and one confirmation event across duplicate submissions. Rehearse the hosted flow with the map closed until the arrival DM. Open the map, verify the alert remains visible after refresh, wait at least 30 seconds and confirm that the robot stays parked, then select **I’ve taken it** and verify that it resumes.

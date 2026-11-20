@@ -30,6 +30,12 @@ export function createTrialStore(now = () => performance.now(), wallNow = Date.n
       }
       return true;
     },
+    confirmHandoff(id) {
+      const trial = trials.get(id);
+      if (!trial) return null;
+      this.read(id);
+      return trial.simulation?.confirmHandoff() ?? false;
+    },
     read(id, afterRevision = 0) {
       const trial = trials.get(id);
       if (!trial) return null;
@@ -51,11 +57,11 @@ function json(res, status, data) {
 
 function baselineView({config, snapshot, events}) {
   if (!snapshot) return {config, snapshot, events};
-  const {time, robot, activeOrderId, itemCollected, finished, forecast, completed} = snapshot;
+  const {time, robot, activeOrderId, itemCollected, finished, awaitingConfirmation, forecast, completed} = snapshot;
   return {
     config,
     snapshot: {
-      studyRoom: config.studyRoom, time, robot, finished,
+      studyRoom: config.studyRoom, time, robot, finished, awaitingConfirmation,
       activeOrderId: activeOrderId === 'you' ? 'you' : null,
       itemCollected: activeOrderId === 'you' && itemCollected,
       forecast: {you: forecast.you}, completed: completed.includes('you') ? ['you'] : [],
@@ -65,7 +71,7 @@ function baselineView({config, snapshot, events}) {
       const event = {eventId, sessionId, revision, simulationSeconds};
       if (type === 'queue_reordered') return {...event, type: 'arrival_updated', newEta};
       if (type === 'session_completed' ||
-          (orderId === 'you' && ['delivery_arrived', 'delivery_completed'].includes(type))) {
+          (orderId === 'you' && ['delivery_arrived', 'handoff_confirmed', 'delivery_completed'].includes(type))) {
         return {...event, type, orderId};
       }
       // Preserve the cursor while withholding other deliveries and their scheduling data.
@@ -76,6 +82,18 @@ function baselineView({config, snapshot, events}) {
 
 export function createTrialHandler(store = createTrialStore(), {hosted = false} = {}) {
   return async (req, res, url) => {
+    const handoff = /^\/api\/trials\/([a-f0-9-]+)\/confirm-handoff$/.exec(url.pathname);
+    if (handoff && req.method === 'POST') {
+      if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+        json(res, 415, {error: 'Send application/json.'});
+        return true;
+      }
+      const confirmed = store.confirmHandoff(handoff[1]);
+      if (confirmed === null) json(res, 404, {error: 'Trial not found.'});
+      else if (!confirmed) json(res, 409, {error: 'Your delivery has not arrived yet.'});
+      else json(res, 200, {confirmed: true});
+      return true;
+    }
     if (hosted && (url.pathname === '/api/trials' || url.pathname.startsWith('/api/trials/'))
         && req.method !== 'GET') {
       json(res, 405, {error: 'Trial write endpoints are disabled on this host.'});

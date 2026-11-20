@@ -9,7 +9,7 @@ function notificationText(event, {condition, startedAtMs, studyRoom, scriptId}) 
     return `Your ${item}'s estimated arrival has changed to ${eta} KST.${explanation}`;
   }
   if (event.type === 'delivery_arrived') {
-    return `Delibird has arrived outside ${studyRoom} with your ${item} at ${clockLabel(event.simulationSeconds, {startedAtMs})} KST.`;
+    return `Delibird has arrived outside ${studyRoom} with your ${item} at ${clockLabel(event.simulationSeconds, {startedAtMs})} KST. Confirm pickup on the map once you have it.`;
   }
   return null;
 }

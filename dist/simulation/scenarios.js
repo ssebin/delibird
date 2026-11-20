@@ -18,14 +18,14 @@ export const SCENARIOS = Object.freeze({
 });
 // Both items are staged at the D202 pickup counter.
 export const SESSION_SCRIPTS=Object.freeze({
-  A:{id:'A',incidentAt:300,item:'Snack sample'},
-  B:{id:'B',incidentAt:180,item:'Confidential risk briefing'}
+  A:{id:'A',incidentAt:300,item:'Snack sample',requestName:'snack sample'},
+  B:{id:'B',incidentAt:180,item:'Confidential risk briefing',requestName:'confidential document'}
 });
 export function priorityEvents(scenarioId,scriptId='A') {
   const scenario=SCENARIOS[scenarioId];
   return [{...scenario,at:SESSION_SCRIPTS[scriptId].incidentAt}];
 }
-export const SIMULATION_CONFIG = Object.freeze({pixelsPerSecond:22,handoffSeconds:24,collectionSeconds:8,baseClockMinutes:11*60+30,secondsPerRealSecond:0.75});
+export const SIMULATION_CONFIG = Object.freeze({pixelsPerSecond:20,handoffSeconds:24,collectionSeconds:8,baseClockMinutes:11*60+30,secondsPerRealSecond:0.75});
 export function routeBetween(fromId,toId,studyRoom=DEFAULT_STUDY_ROOM) {
   const from=LOCATIONS[fromId==='you'?studyRoom:fromId];
   const to=LOCATIONS[toId==='you'?studyRoom:toId];

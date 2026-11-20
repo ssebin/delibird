@@ -12,6 +12,8 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   const store = createTrialStore(() => now, () => startedAtMs);
   const trialIds = armSlackTrials(store, {SLACK_TEST_USER_IDS: 'U01, U03', DELIBIRD_CONDITION: 'baseline', DELIBIRD_STUDY_ROOM: 'D205'});
   const trialId = trialIds.get('U01');
+  const documentId=store.arm({scenarioId:'urgency',scriptId:'B',condition:'baseline',participantId:'P03'});
+  trialIds.set('U04',documentId);
   const handle = createRequestHandler({
     store, trialIds, teamId: 'T01', mapOrigin: 'https://delibird.example'
   });
@@ -19,7 +21,7 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   async function request(fields = {}) {
     const calls = [];
     await handle({
-      command: {team_id: 'T01', user_id: 'U01', text: 'request', ...fields},
+      command: {team_id: 'T01', user_id: 'U01', text: 'request snack sample', ...fields},
       ack: async () => { calls.push('ack'); },
       respond: async payload => { calls.push(payload); }
     });
@@ -31,7 +33,7 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
 
   assert.match(await request({user_id: 'U02'}), /reserved/);
   assert.match(await request({team_id: 'T02'}), /reserved/);
-  assert.match(await request({text: 'request charger'}), /Use/);
+  assert.match(await request({text: 'request confidential document'}), /request snack sample/);
   assert.equal(store.read(trialId).snapshot, null);
 
   const first = await request();
@@ -51,7 +53,11 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   assert.equal(store.read(secondId).snapshot.time, 0);
   assert.equal(store.read(secondId).config.participantId, 'P02');
 
+  assert.match(await request({user_id:'U04',text:'request confidential document'}), /confidential risk briefing request/);
+  assert.ok(store.read(documentId).snapshot);
   now = 900000;
+  assert.match(await request(), /Confirm pickup on the map/);
+  assert.ok(store.confirmHandoff(trialId));
   assert.match(await request(), /was delivered at/);
 });
 
@@ -97,7 +103,7 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   assert.equal(errors.length, 1);
   assert.equal(posted.length, 1);
   assert.doesNotMatch(posted[0].text, /meeting|current delivery/);
-  assert.match(posted[0].text, /changed to 00:07 KST/);
+  assert.match(posted[0].text, /changed to 00:08 KST/);
   assert.ok(posted[0].text.includes(baseline));
 
   now += 10000;
@@ -116,6 +122,7 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
     assert.equal(messages.length, 2);
     assert.match(messages[0].text, /estimated arrival has changed/);
     assert.match(messages[1].text, /has arrived outside D206/);
+    assert.match(messages[1].text, /Confirm pickup on the map/);
     assert.ok(messages.every(message => message.text.includes(channel === 'DU01' ? 'snack sample' : 'confidential risk briefing')));
   }
 });

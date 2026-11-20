@@ -28,7 +28,8 @@ test('armed trials wait for start and repeated starts preserve the clock and eve
 
   now += 700000;
   const late = store.read(id);
-  assert.ok(late.snapshot.completed.includes('you'));
+  assert.ok(late.snapshot.awaitingConfirmation);
+  assert.ok(!late.snapshot.completed.includes('you'));
   assert.equal(late.events.filter(event => event.type === 'delivery_arrived' && event.orderId === 'you').length, 1);
 });
 
@@ -97,4 +98,17 @@ test('trial HTTP handler returns a map link and resumes from an event cursor', a
   assert.equal(incident.reasonCode, undefined);
   assert.equal(incident.afterQueue, undefined);
   assert.equal((await request(baselinePath + '?after=' + incident.revision, 'GET', undefined, hosted)).payload.events.length, 0);
+  const confirmPath=baselinePath + '/confirm-handoff';
+  assert.equal((await request(confirmPath, 'POST', undefined, hosted)).status, 409);
+  now += 600000;
+  const waiting = (await request(baselinePath, 'GET', undefined, hosted)).payload;
+  assert.equal(waiting.snapshot.awaitingConfirmation, true);
+  assert.equal(waiting.snapshot.activeOrderId, 'you');
+  assert.equal((await request(confirmPath, 'POST', undefined, hosted)).payload.confirmed, true);
+  assert.equal((await request(confirmPath, 'POST', undefined, hosted)).payload.confirmed, true);
+  const delivered = (await request(baselinePath, 'GET', undefined, hosted)).payload;
+  assert.equal(delivered.snapshot.awaitingConfirmation, false);
+  assert.deepEqual(delivered.snapshot.completed, ['you']);
+  assert.equal(delivered.events.filter(event => event.type === 'handoff_confirmed').length, 1);
+
 });

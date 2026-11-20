@@ -14,7 +14,8 @@ let participantId=(params.get('participant')||'').slice(0,40);
 let studyRoom=STUDY_ROOMS.includes(params.get('room'))?params.get('room'):DEFAULT_STUDY_ROOM;
 let scriptId=params.get('session')==='B'?'B':'A';
 let speed=1,playing=true,selected='you',explanationOpen=true,map,simulation;
-let renderedQueueKey='',uiTime=0,lastFrame=performance.now(),arrivalTime=null;
+let renderedQueueKey='',uiTime=0,lastFrame=performance.now(),deliveredAt=null;
+let confirmingHandoff=false;
 let startedAtMs=null,currentSessionId='',lastRevision=0,wasExplanationVisible=false;
 const portraits=Object.fromEntries(Object.keys(PEOPLE).map(id=>[id,portraitDataUrl(id)]));
 const robotImage=createRobotCanvas().toDataURL('image/png');
@@ -36,14 +37,21 @@ function explanationVisibility(){
 function collectEvents(){
   for(const event of simulation.drainEvents()){
     lastRevision=event.revision;record('simulation_event',{event});
-    if(event.type==='delivery_arrived'&&event.orderId==='you')arrivalTime=event.simulationSeconds;
+    if(event.type==='delivery_arrived'&&event.orderId==='you'){
+      announce(`Your ${itemName('you').toLowerCase()} has arrived at ${studyRoom}. Confirm once you’ve taken it.`);
+      saveLog();
+    }
     if(event.type==='queue_reordered'||event.type==='arrival_updated'){
       $('[data-delay-notice]').hidden=false;$('[data-delay-notice]').textContent=`Arrival updated · ${clock(event.newEta,{ceil:true})}`;
       const added=minutesAt(event.newEta)-minutesAt(event.previousEta);
       announce(condition==='enhanced'?`${event.title}. You moved from ${ordinal(event.previousPosition)} to ${ordinal(event.newPosition)}. Updated arrival ${clock(event.newEta,{ceil:true})}, ${added} minute${added===1?'':'s'} later.`:`Your estimated arrival has updated to ${clock(event.newEta,{ceil:true})}.`);
       saveLog();
     }
-    if(event.type==='delivery_completed'&&event.orderId==='you')announce('Your parcel has been delivered to your room.');
+    if(event.type==='delivery_completed'&&event.orderId==='you'){
+      deliveredAt=event.simulationSeconds;
+      announce('Pickup confirmed. Delibird is continuing its deliveries.');
+      saveLog();
+    }
     if(event.type==='session_completed'){playing=false;announce('The delivery scenario is complete.');saveLog();}
   }
   explanationVisibility();
@@ -55,7 +63,8 @@ function resetScenario(id=scenarioId){
   scenarioId=id;currentSessionId=`delibird-${Date.now().toString(36)}-${runId}`;
   startedAtMs=studyMode?Date.now():null;
   simulation=new DeliverySimulation({scenarioId,sessionId:currentSessionId,scriptId,studyRoom});
-  playing=true;$('[data-delay-notice]').hidden=true;selected='you';arrivalTime=null;renderedQueueKey='';lastRevision=0;wasExplanationVisible=false;
+  confirmingHandoff=false;$('[data-handoff-error]').hidden=true;
+  playing=true;$('[data-delay-notice]').hidden=true;selected='you';deliveredAt=null;renderedQueueKey='';lastRevision=0;wasExplanationVisible=false;
   explanationOpen=true;$('[data-reason-body]').hidden=false;$('[data-reason-toggle]').setAttribute('aria-expanded','true');$('[data-reason-toggle]').textContent='−';
   $('[data-study-script]').value=scriptId;$('[data-study-room]').value=studyRoom;$('[data-scenario]').value=scenarioId;$('[data-link-output]').hidden=true;
   collectEvents();render(simulation.getSnapshot());map?.select('you');lastFrame=performance.now();saveLog();
@@ -78,7 +87,7 @@ function renderQueue(s){
     renderedQueueKey=key;
   }
   for(const el of $$('[data-select]')){el.classList.toggle('is-selected',el.dataset.select===selected);el.setAttribute('aria-pressed',String(el.dataset.select===selected));}
-  for(const el of $$('[data-queue-eta]'))el.textContent=s.activeOrderId===el.dataset.queueEta&&s.robot.mode==='handoff'?'Now':clock(s.forecast[el.dataset.queueEta],{ceil:true});
+  for(const el of $$('[data-queue-eta]'))el.textContent=s.activeOrderId===el.dataset.queueEta&&s.robot.mode==='handoff'?'Now':s.awaitingConfirmation?'On hold':clock(s.forecast[el.dataset.queueEta],{ceil:true});
   $('[data-queue-count]').textContent=`${Math.max(0,s.queue.length-1)} waiting`;
   $('[data-completed-note]').hidden=!s.completed.length;
   $('[data-completed-note]').textContent=`✓ ${s.completed.length} deliver${s.completed.length===1?'y':'ies'} completed`;
@@ -88,18 +97,27 @@ function render(s){
   document.body.classList.toggle('baseline-mode',baseline);
   const delivered=s.completed.includes('you'),atDesk=s.activeOrderId==='you'&&s.robot.mode==='handoff';
   $$('[data-study-destination]').forEach(el=>el.textContent=studyRoom);
+  const alert=$('[data-arrival-confirmation]');
+  if(alert.hidden&&s.awaitingConfirmation&&document.body.classList.contains('map-expanded'))setMapExpanded(false);
+  alert.hidden=!s.awaitingConfirmation;
+  $('[data-confirm-handoff]').disabled=confirmingHandoff;
+  if(delivered){
+    confirmingHandoff=false;
+    $('[data-handoff-error]').hidden=true;
+  }
   const item=itemName('you');
   $$('[data-study-item]').forEach(el=>el.textContent=item);
   const yourEta=s.forecast.you;
   $('[data-clock]').textContent=clock(s.time);
   $('[data-eta-label]').textContent=delivered?'Delivered at':atDesk?`Delibird is at ${studyRoom}`:'Estimated arrival';
-  $('[data-eta]').textContent=delivered?clock(arrivalTime??s.time):atDesk?'Here now':clock(yourEta,{ceil:true});
+  $('[data-eta]').textContent=delivered?clock(deliveredAt??s.time):atDesk?'Here now':clock(yourEta,{ceil:true});
   const place=s.queue.indexOf('you')+1;
   $('[data-position]').textContent=`${ordinal(place)} in line`;
   $('[data-position]').hidden=condition==='baseline'||delivered||atDesk;
   $('[data-wait]').hidden=delivered||atDesk;
   $('[data-wait]').textContent=delivered||atDesk?'':`About ${Math.max(1,Math.ceil((yourEta-s.time)/60))} min`;
   if(condition==='enhanced')renderQueue(s);
+  if(s.awaitingConfirmation||delivered)$('[data-delay-notice]').hidden=true;
   $('[data-reason-card]').hidden=!s.change||condition==='baseline';
   if(s.change){
     const c=s.change,added=minutesAt(c.newEta)-minutesAt(c.previousEta);
@@ -183,8 +201,39 @@ $('[data-zoom-in]').addEventListener('click',()=>setZoom((map?.zoom||1)+.25));
 $('[data-zoom-out]').addEventListener('click',()=>setZoom((map?.zoom||1)-.25));
 $('[data-zoom-fit]').addEventListener('click',()=>setZoom(1));
 $('[data-locate]').addEventListener('click',()=>{selectPerson('you','find_my_room');map?.focusLocation('you');setZoom(1.5);});
+function setMapExpanded(expanded){
+  document.body.classList.toggle('map-expanded',expanded);
+  $('[data-map-expand]').setAttribute('aria-pressed',String(expanded));
+  $('[data-map-expand]').setAttribute('aria-label',expanded?'Show delivery panel':'Hide delivery panel');
+  map?.resize();
+}
 $('[data-map-expand]').addEventListener('click',()=>{
-  const expanded=document.body.classList.toggle('map-expanded');$('[data-map-expand]').setAttribute('aria-pressed',String(expanded));$('[data-map-expand]').setAttribute('aria-label',expanded?'Show delivery panel':'Hide delivery panel');map?.resize();record('map_expansion_changed',{expanded});
+  const expanded=!document.body.classList.contains('map-expanded');
+  setMapExpanded(expanded);
+  record('map_expansion_changed',{expanded});
+});
+$('[data-confirm-handoff]').addEventListener('click',async event=>{
+  if(confirmingHandoff||!simulation?.state.awaitingConfirmation)return;
+  confirmingHandoff=true;
+  const button=event.currentTarget,errorNotice=$('[data-handoff-error]');
+  button.disabled=true;errorNotice.hidden=true;
+  record('handoff_confirmation_clicked');saveLog();
+  try{
+    if(trialId===null){
+      simulation.confirmHandoff();
+      collectEvents();render(simulation.getSnapshot());
+    }else{
+      const response=await fetch(`/api/trials/${encodeURIComponent(trialId)}/confirm-handoff`,{
+        method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(5000)
+      });
+      if(!response.ok)throw new Error('Confirmation failed');
+    }
+  }catch{
+    confirmingHandoff=false;
+    button.disabled=false;
+    errorNotice.textContent='Pickup couldn’t be confirmed. Try again.';
+    errorNotice.hidden=false;
+  }
 });
 document.addEventListener('visibilitychange',()=>{record('page_visibility_changed',{visibility:document.visibilityState});explanationVisibility();saveLog();});
 window.addEventListener('pagehide',saveLog);
@@ -214,7 +263,7 @@ async function syncTrial(){
       playing=!snapshot.finished;
       collectEvents();
       render(snapshot);
-      map?.update(snapshot,condition);
+      map?.update(snapshot,condition,{smooth:true});
       $('[data-eta]').closest('.your-delivery').hidden=false;
     }else{
       status.hidden=false;
