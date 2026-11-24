@@ -85,4 +85,4 @@ Automated checks cover one-trial JSON grouping, filenames, event deduplication, 
 
 ## Moderator trial assignment
 
-Sixteen tests pass. Automated coverage checks moderator and workspace permissions, roster limits, keeping a running trial intact, starting a fresh session after pickup, and sending notifications for the new assignment. Rehearse the moderator switch in the Slack workspace after setting `SLACK_MODERATOR_USER_ID`.
+Seventeen tests pass. Automated coverage checks moderator and workspace permissions, roster limits, keeping a running trial intact, starting a fresh session after pickup, and sending notifications for the new assignment. Rehearse arming trials from two moderator accounts in the Slack workspace after setting `SLACK_MODERATOR_USER_IDS`.

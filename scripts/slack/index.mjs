@@ -35,14 +35,25 @@ function assignTrial(store, trialIds, argumentsText) {
   return `Armed ${config.participantId} · Session ${scriptId} · ${condition} · ${config.scenarioId} · ${config.studyRoom}. Ask them to enter \`/delibird request ${requestName}\` when ready.`;
 }
 
-export function createRequestHandler({store, trialIds, teamId, mapOrigin, moderatorId}) {
+export function readSlackModeratorIds(env) {
+  const moderatorIds = new Set((env.SLACK_MODERATOR_USER_IDS ?? env.SLACK_MODERATOR_USER_ID ?? '')
+    .split(',').map(id => id.trim()).filter(Boolean));
+  for (const id of moderatorIds) {
+    if (!/^[UW][A-Z0-9]+$/.test(id)) {
+      throw new Error('Set SLACK_MODERATOR_USER_IDS to a comma-separated list of Slack member IDs.');
+    }
+  }
+  return moderatorIds;
+}
+
+export function createRequestHandler({store, trialIds, teamId, mapOrigin, moderatorIds = new Set()}) {
   return async ({command, ack, respond}) => {
     await ack();
     const reply = text => respond({response_type: 'ephemeral', text});
     const commandText = command.text.trim();
     if (/^arm(?:\s|$)/i.test(commandText)) {
-      if (command.team_id !== teamId || !moderatorId || command.user_id !== moderatorId) {
-        return reply('Trial assignment is available to the study moderator.');
+      if (command.team_id !== teamId || !moderatorIds.has(command.user_id)) {
+        return reply('Trial assignment is available to study moderators.');
       }
       return reply(assignTrial(store, trialIds, commandText.replace(/^arm\s*/i, '')));
     }
@@ -94,10 +105,7 @@ export async function connectSlack({store, mapOrigin, env = process.env}) {
   const names = ['SLACK_BOT_TOKEN', 'SLACK_APP_TOKEN', 'SLACK_TEAM_ID'];
   const missing = names.filter(name => !env[name]?.trim());
   if (missing.length) throw new Error('Missing ' + missing.join(', '));
-  const moderatorId = env.SLACK_MODERATOR_USER_ID?.trim();
-  if (moderatorId && !/^[UW][A-Z0-9]+$/.test(moderatorId)) {
-    throw new Error('Set SLACK_MODERATOR_USER_ID to your Slack member ID.');
-  }
+  const moderatorIds = readSlackModeratorIds(env);
   const trialIds = armSlackTrials(store, env);
   let App;
   try {
@@ -107,7 +115,7 @@ export async function connectSlack({store, mapOrigin, env = process.env}) {
   }
   const app = new App({token: env.SLACK_BOT_TOKEN, appToken: env.SLACK_APP_TOKEN, socketMode: true});
   app.command('/delibird', createRequestHandler({
-    store, trialIds, mapOrigin, teamId: env.SLACK_TEAM_ID, moderatorId
+    store, trialIds, mapOrigin, teamId: env.SLACK_TEAM_ID, moderatorIds
   }));
   try {
     await app.start();

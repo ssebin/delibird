@@ -2,7 +2,7 @@ import {createSlackNotifier} from '../scripts/slack/notifications.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createTrialStore} from '../scripts/trials.mjs';
-import {armSlackTrials, createRequestHandler} from '../scripts/slack/index.mjs';
+import {armSlackTrials, createRequestHandler, readSlackModeratorIds} from '../scripts/slack/index.mjs';
 import {clockLabel} from '../dist/simulation/scenarios.js';
 
 const startedAtMs = Date.parse('2026-11-20T23:58:40+09:00');
@@ -61,13 +61,14 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   assert.match(await request(), /was delivered at/);
 });
 
-test('only the moderator can arm the next session for an approved participant', async () => {
+test('configured moderators can arm the next session for an approved participant', async () => {
   let now = 0;
   const store = createTrialStore(() => now, () => startedAtMs + now);
   const trialIds = armSlackTrials(store, {SLACK_TEST_USER_IDS:'U01'});
   const originalId = trialIds.get('U01');
   const handle = createRequestHandler({
-    store, trialIds, teamId:'T01', moderatorId:'U99', mapOrigin:'https://delibird.example'
+    store, trialIds, teamId:'T01', mapOrigin:'https://delibird.example',
+    moderatorIds: readSlackModeratorIds({SLACK_MODERATOR_USER_IDS:'U99, W98, U99'})
   });
   async function send(user, text, team = 'T01') {
     let response;
@@ -81,10 +82,12 @@ test('only the moderator can arm the next session for an approved participant', 
   }
   assert.match(await send('U01','arm U01 B baseline'), /moderator/);
   assert.match(await send('U99','arm U01 B baseline','T02'), /moderator/);
-  assert.match(await send('U99','arm U02 B baseline'), /outside.*roster/);
+  assert.match(await send('W98','arm U02 B baseline'), /outside.*roster/);
+  assert.match(await send('W98','request snack sample'), /reserved/);
+  assert.match(await send('W98','arm U01 A enhanced'), /Armed/);
   assert.match(await send('U99','arm U01 X baseline'), /Use/);
   assert.match(await send('U01','request snack sample'), /confirmed/);
-  assert.match(await send('U99','arm U01 B baseline'), /running trial/);
+  assert.match(await send('W98','arm U01 B baseline'), /running trial/);
   assert.equal(trialIds.get('U01'),originalId);
 
   now = 900000;
@@ -98,6 +101,16 @@ test('only the moderator can arm the next session for an approved participant', 
   assert.match(await send('U01','request snack sample'), /request confidential document/);
   assert.match(await send('U01','request confidential document'), new RegExp(nextId));
   assert.ok(store.read(originalId).snapshot.completed.includes('you'));
+});
+
+test('Slack moderator configuration supports the legacy ID and validates the new list', () => {
+  assert.deepEqual(readSlackModeratorIds({}), new Set());
+  assert.deepEqual(readSlackModeratorIds({SLACK_MODERATOR_USER_ID:' U99 '}), new Set(['U99']));
+  assert.deepEqual(readSlackModeratorIds({
+    SLACK_MODERATOR_USER_ID:'U99', SLACK_MODERATOR_USER_IDS:' W98, U01 '
+  }), new Set(['W98', 'U01']));
+  assert.throws(() => readSlackModeratorIds({SLACK_MODERATOR_USER_IDS:'U99, invalid'}),
+    /SLACK_MODERATOR_USER_IDS/);
 });
 
 test('Slack DMs follow server events, preserve condition, and retry without replaying acknowledged events', async () => {

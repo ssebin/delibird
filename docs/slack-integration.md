@@ -66,9 +66,9 @@ Anyone with the trial link can view that trial and confirm the participant hando
 
 ## Assign a new trial from Slack
 
-Add `SLACK_MODERATOR_USER_ID` under **Render → Delibird → Environment** and set it to the moderator’s Slack member ID. Deploy once to activate it. A local Slack run can use the same key in `.env.slack`.
+Under **Render → Delibird → Environment**, set `SLACK_MODERATOR_USER_IDS` to a comma-separated list of all moderators’ Slack member IDs, including your own. For example, use `U123ABC,U456DEF`. Deploy the updated code and configuration to activate the list. A local Slack run can use the same key in `.env.slack`. If the new key is absent, Delibird uses the existing `SLACK_MODERATOR_USER_ID` setting.
 
-From that moderator account, assign a trial to a member in `SLACK_TEST_USER_IDS`. For example:
+Each moderator can assign trials from their own Slack account in the configured workspace. Trial recipients belong in `SLACK_TEST_USER_IDS`. Add a co-moderator to that roster only if they also need to request a delivery. For example:
 
 ```text
 /delibird arm U123ABC A enhanced urgency D206
