@@ -92,3 +92,7 @@ Seventeen tests pass. Automated coverage checks moderator and workspace permissi
 All 17 tests and `npm run check` pass. Engine tests verify movement at 39 seconds and the first pickup at 40 seconds in both rooms, scripts, and incident types. Headless Chrome verified the local study flow in baseline at 390 × 844 and enhanced at 1280 × 800 using an accelerated clock. Checks covered the robot labels, the ETA notice and arrival confirmation in the delivery panel, and pickup confirmation. Hosted Slack was outside this test.
 
 Headless Chrome verified the Session B enhanced explanation and Robin’s boxed coffee order label after triggering the priority change. Automated Slack tests verified that the enhanced ETA DM includes the coffee explanation.
+
+The staggered queue checks confirm the participant starts last and that each new request appends without changing the participant’s ETA. Headless Chrome verified the Session B enhanced queue and Claire’s move ahead at the 3-minute optimization incident.
+
+For the revised Efficiency trigger, headless Chrome verified that Claire is absent before 3:00 in Session B and first appears ahead of the participant alongside the ETA update. Engine tests cover the same arrival-triggered route check at both session times and verify that the active delivery continues.

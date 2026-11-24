@@ -32,14 +32,14 @@ Do not force constant map viewing. Permit normal task/map switching. Explain tha
 
 ## Implemented scripts
 
-All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird starts in the east corridor and reaches its first pickup about 40 seconds into the trial. It performs an 8-second collection at each request's source, follows the corridor/aisle route, then waits 24 seconds for simulated coworker handoffs. For the participant, the map shows an arrival alert and Delibird waits until they select **I’ve taken it**. Arrival and confirmation have separate event timestamps. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
+The queue starts with Maya → Hana → Jisoo → You. Leo and Junho join the back at 0:45 and 1:15 elapsed without changing the participant’s ETA. In Urgency, Claire joins the back at 1:45. In Efficiency, Claire arrives at the scripted delay time and the engine compares placing her at the back with the shorter route before updating the queue. Delibird starts in the east corridor and reaches its first pickup about 40 seconds into the trial. It performs an 8-second collection at each request's source, follows the corridor/aisle route, then waits 24 seconds for simulated coworker handoffs. For the participant, the map shows an arrival alert and Delibird waits until they select **I’ve taken it**. Arrival and confirmation have separate event timestamps. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
 
 | Session | Single delay | Active delivery at the change |
 | --- | --- | --- |
 | A | 5:00 elapsed | Jisoo |
 | B | 3:00 elapsed | Hana |
 
-Urgency inserts a request immediately after the active delivery. In A, Alex needs printouts for a meeting starting soon. In B, Robin needs a boxed coffee order before an event opens in A215. Both items are staged at the A219 pickup point and handed off outside A215. Route optimization reorders existing pending requests, placing Yuna ahead of the participant and saving 454 logical pixels of remaining travel in each script. Both protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
+Urgency inserts a request immediately after the active delivery. In A, Alex needs printouts for a meeting starting soon. In B, Robin needs a boxed coffee order before an event opens in A215. Both items are staged at the A219 pickup point and handed off outside A215. Route optimization reorders the remaining requests when Claire joins, placing her ahead of the participant and saving 454 logical pixels of remaining travel in each script. Both protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
 
 | Study room | Initial ETA | Urgency A arrival | Urgency B arrival | Optimization A/B arrival |
 | --- | --- | --- | --- | --- |

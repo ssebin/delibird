@@ -212,7 +212,7 @@ export class PixelOfficeMap {
     this.characters?.you?.position.set(seat.x,seat.y);
     for(const [id,{el}] of Object.entries(this.nameLabels)){
       el.hidden=!this.personSelectable(id);const rank=snapshot.queue.indexOf(id)+1;
-      el.querySelector('b').textContent=condition==='enhanced'?(rank?String(rank):'✓'):'';el.classList.toggle('is-selected',id===this.selected);el.classList.toggle('is-delivered',snapshot.completed.includes(id));
+      el.querySelector('b').textContent=condition==='enhanced'?(rank?String(rank):snapshot.completed.includes(id)?'✓':''):'';el.classList.toggle('is-selected',id===this.selected);el.classList.toggle('is-delivered',snapshot.completed.includes(id));
     }
     const phase=snapshot.robot.mode;
     const action=snapshot.awaitingConfirmation?'Waiting for pickup':phase==='collecting'?'Picking up item':phase==='handoff'?'Handing over item':'';

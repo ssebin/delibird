@@ -152,7 +152,7 @@ function render(s){
     $('[data-robot-state]').textContent=s.finished?'Taking a break':!playing?'Paused':s.robot.mode==='collecting'?'Collecting item':s.robot.mode==='handoff'?'At the delivery point':'On the move';
   }
   $('[data-play-label]').textContent=s.finished?'Replay':playing?'Pause':'Play';$('[data-play-icon]').textContent=playing?'Ⅱ':'▶';
-  $('[data-trigger]').disabled=s.eventApplied||s.finished;
+  $('[data-trigger]').disabled=s.eventApplied||s.finished||s.canTriggerIncident===false;
   $('[data-trigger]').textContent=s.eventApplied?'Change applied ✓':'Next change ↗';
   $('[data-event-status]').textContent=s.finished?'Scenario complete · Restart to explore again':s.nextIncidentAt===null?'Scripted change applied':`Script ${scriptId} · Next change at ${clock(s.nextIncidentAt)}`;
   $('[data-selected-location]').textContent=selected==='you'?`Your delivery point · ${studyRoom}`:`${deliveryPerson(selected,scriptId).name} · ${PEOPLE[selected].room}`;

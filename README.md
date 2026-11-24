@@ -34,7 +34,8 @@ PixiJS draws textures created from the original Canvas art. If WebGL is unavaila
 ## Scenarios and study links
 
 - Urgency inserts an urgent request (Alex’s meeting printouts in Session A or Robin’s boxed coffee order in Session B) ahead of pending requests while protecting the current job.
-- Route optimization moves Yuna’s pending request ahead of yours as part of a shorter remaining route.
+- The participant starts last in the queue. Leo and Junho join one by one behind the participant. Claire also joins the back in Urgency.
+- Route optimization compares routes when Claire’s new request arrives and places it ahead of yours because that shortens the remaining route.
 - Every request includes a collection trip, eight seconds of collection, and a trip to the recipient. Coworker handoffs take 24 seconds. At the study room, Delibird waits until the participant selects **I’ve taken it** on the map.
 - Both interfaces show identical robot movement and ETA, with ETA and arrival notices in the delivery panel and short labels above the robot during pickup and handoff. Baseline shows your delivery summary and a generic activity status that switches to delivering after your item is collected. Enhanced also shows the route, pickup details, queue, ranks, and delay rationale.
 

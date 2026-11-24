@@ -55,19 +55,32 @@ test('invalid clocks and unknown scenarios are rejected',()=>{
 test('each session has one genuine delay without interrupting the current delivery',()=>{
   for(const studyRoom of STUDY_ROOMS)for(const scenarioId of ['urgency','efficiency'])for(const scriptId of ['A','B']){
     const sim=new DeliverySimulation({scenarioId,scriptId,studyRoom});
-    const initialPosition=sim.getSnapshot().robot;
+    const initial=sim.getSnapshot();
+    const initialPosition=initial.robot;
+    assert.deepEqual(initial.queue,['maya','nina','sam','you']);
     const lateOpen=sim.advance(39);
     assert.equal(lateOpen.robot.mode,'moving');
     assert.equal(lateOpen.activeOrderId,'maya');
     assert.notDeepEqual(lateOpen.robot,initialPosition);
     assert.equal(sim.advance(1).robot.mode,'collecting');
+    for(const [time,behind] of [[45,['leo']],[75,['leo','noah']]]){
+      const snapshot=sim.advance(time-sim.state.time);
+      assert.deepEqual(snapshot.queue.slice(snapshot.queue.indexOf('you')+1),behind);
+      assert.ok(Math.abs(snapshot.forecast.you-initial.forecast.you)<1e-7);
+    }
     const at=scriptId==='A'?300:180;
     sim.advance(at-sim.state.time-.01);const active=sim.state.activeOrderId;
     assert.equal(sim.state.change,null);
-    sim.advance(.02);assert.equal(sim.state.activeOrderId,active);
+    assert.equal(sim.state.queue.includes('ivy'),scenarioId==='urgency');
+    sim.advance(at-sim.state.time);
+    assert.equal(sim.state.activeOrderId,active);
+    assert.ok(sim.state.queue.includes('ivy'));
     assert.ok(sim.state.change.newEta>sim.state.change.previousEta);
-    if(scenarioId==='efficiency')assert.ok(sim.state.change.travelSavedPixels>0);
-    else assert.match(sim.state.change.summary,scriptId==='A'?/meeting starting soon/:/Robin needs a boxed coffee order/);
+    if(scenarioId==='efficiency'){
+      assert.ok(sim.state.change.travelSavedPixels>0);
+      assert.ok(sim.state.queue.indexOf('ivy')<sim.state.queue.indexOf('you'));
+    }else assert.ok(sim.state.queue.indexOf('ivy')>sim.state.queue.indexOf('you'));
+    if(scenarioId==='urgency')assert.match(sim.state.change.summary,scriptId==='A'?/meeting starting soon/:/Robin needs a boxed coffee order/);
     assert.equal(sim.state.change.at,at);
     assert.equal(sim.getSnapshot().incidentCount,1);assert.equal(sim.applyPriorityEvent(),false);
     sim.advance(1200);assert.ok(sim.confirmHandoff());
