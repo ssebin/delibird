@@ -43,7 +43,7 @@ const location = (id,name,entry) => ({id,name,entry:entry.map(point),position:po
 export const STUDY_ROOMS = ['D205','D206'];
 export const DEFAULT_STUDY_ROOM = 'D206';
 export const LOCATIONS = Object.fromEntries([
-  location('home','2F connector',[root]),
+  location('home','East corridor',[...east,[1160,610]]),
   location('printer','Print pickup · A219',[...west,[470,720]]),
   location('storage','Supplies · A201',[...east,[1024,720]]),
   location('stationery','Pickup counter · D202',[...d,[740,574]]),

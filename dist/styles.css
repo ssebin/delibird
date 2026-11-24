@@ -129,3 +129,13 @@ html,body{height:100%;overflow:hidden}
 .trial-log-export .field-label{margin:0}
 .trial-log-export select{min-width:0;width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
 .trial-log-export button{justify-self:start}
+
+.robot-label.is-working {
+  transform: translate(-50%, -100%);
+  background: #fff4d8;
+  border-color: #d6b982;
+  color: #614519;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0;
+}

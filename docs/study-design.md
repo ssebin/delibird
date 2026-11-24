@@ -32,19 +32,19 @@ Do not force constant map viewing. Permit normal task/map switching. Explain tha
 
 ## Implemented scripts
 
-All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird performs an 8-second collection at each request's source, follows the corridor/aisle route, then waits 24 seconds for simulated coworker handoffs. For the participant, the map shows an arrival alert and Delibird waits until they select **I’ve taken it**. Arrival and confirmation have separate event timestamps. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
+All requests start with Maya → Hana → Jisoo → You → Leo → Junho → Yuna. Delibird starts in the east corridor and reaches its first pickup about 40 seconds into the trial. It performs an 8-second collection at each request's source, follows the corridor/aisle route, then waits 24 seconds for simulated coworker handoffs. For the participant, the map shows an arrival alert and Delibird waits until they select **I’ve taken it**. Arrival and confirmation have separate event timestamps. The snack sample (A) and confidential risk briefing (B) are both staged at the D202 pickup counter and delivered outside the configured study room (D206 Wednesday, D205 Friday). Other pickups include A219, A201, and Mahogany (D207).
 
 | Session | Single delay | Active delivery at the change |
 | --- | --- | --- |
 | A | 5:00 elapsed | Jisoo |
 | B | 3:00 elapsed | Hana |
 
-Urgency inserts Alex’s printout request immediately after the active delivery. Route optimization reorders existing pending requests, placing Yuna ahead of the participant and saving 454 logical pixels of remaining travel in each script. Both protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
+Urgency inserts a request immediately after the active delivery. In A, Alex needs printouts for a meeting starting soon. In B, Robin needs a boxed coffee order before an event opens in A215. Both items are staged at the A219 pickup point and handed off outside A215. Route optimization reorders existing pending requests, placing Yuna ahead of the participant and saving 454 logical pixels of remaining travel in each script. Both protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
 
 | Study room | Initial ETA | Urgency A arrival | Urgency B arrival | Optimization A/B arrival |
 | --- | --- | --- | --- | --- |
-| D206 | 7:22 | 8:24 | 7:57 | 9:34 |
-| D205 | 7:18 | 8:20 | 7:53 | 9:30 |
+| D206 | 7:49 | 8:51 | 8:24 | 10:01 |
+| D205 | 7:44 | 8:46 | 8:19 | 9:56 |
 
 Times are elapsed and rounded to the nearest second. They use the shared D202 pickup point. The participant is still pending at both scripted delay times. Slack and the shared map anchor the displayed clock to the real trial start and show Korean Standard Time. ETA labels round up to the next minute. Demo playback uses the fictional office clock.
 
@@ -54,7 +54,7 @@ Demo playback runs 0.75 simulation seconds per real second by default. Study URL
 
 Both interfaces share the floor artwork, fixed seats, robot movement, ETA, and neutral ETA-update notice. The baseline map shows the robot position and labels the participant’s room. Its status stays generic during other deliveries and changes to “Delibird is delivering your item” after pickup for the participant. Enhanced adds the route, recipient labels, detailed pickup and delivery activity, service order, and the change explanation.
 
-The change is logged and the enhanced explanation card shows its cause and consequence. The neutral ETA notice stays visible. Slack sends the revised ETA and an arrival DM in both conditions. Enhanced includes the rationale in the ETA DM.
+The change is logged and the enhanced explanation card shows its cause and consequence. Both interfaces show the ETA update in the delivery panel until arrival. The panel then shows the pickup confirmation. Generic pickup and handoff labels appear above Delibird in both interfaces. Slack sends the revised ETA and an arrival DM in both conditions. Enhanced includes the rationale in the ETA DM.
 
 ## Measures and interview refinements
 

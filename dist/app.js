@@ -1,6 +1,6 @@
 import {listTrialLogs,trialLogFilename} from './study-logs.js';
 import {DeliverySimulation} from './simulation/engine.js';
-import {PEOPLE,SCENARIOS,SIMULATION_CONFIG,clockLabel,clockMinutes,LOCATIONS,PICKUPS,DEFAULT_STUDY_ROOM,STUDY_ROOMS,SESSION_SCRIPTS} from './simulation/scenarios.js';
+import {PEOPLE,deliveryPerson,SCENARIOS,SIMULATION_CONFIG,clockLabel,clockMinutes,LOCATIONS,PICKUPS,DEFAULT_STUDY_ROOM,STUDY_ROOMS,SESSION_SCRIPTS} from './simulation/scenarios.js';
 import {PixelOfficeMap} from './map/pixel-map.js';
 import {portraitDataUrl,createRobotCanvas} from './map/art.js';
 
@@ -78,15 +78,19 @@ function selectPerson(id,source='queue'){
   if(!simulation||!PEOPLE[id])return;selected=id;map?.select(id);
   record('destination_selected',{orderId:id,source});render(simulation.getSnapshot());
 }
-function itemName(id){return id==='you'?SESSION_SCRIPTS[scriptId].item:PEOPLE[id].item;}
+function itemName(id){
+  const script=SESSION_SCRIPTS[scriptId];
+  if(id==='you')return script.item;
+  return deliveryPerson(id,scriptId).item;
+}
 function renderQueue(s){
   const key=`${studyRoom}|${s.queue.join(',')}|${s.robot.mode}|${s.activeOrderId}`;
   if(key!==renderedQueueKey){
     const focused=document.activeElement?.dataset?.select;
     $('[data-queue]').innerHTML=s.queue.length?s.queue.map((id,index)=>{
-      const p=PEOPLE[id],item=itemName(id),active=index===0,urgent=id==='alex'||id==='erin';
+      const p=deliveryPerson(id,scriptId),item=itemName(id),active=index===0,urgent=id==='alex'||id==='erin';
       const tag=active?(s.robot.mode==='collecting'?'Collecting':s.robot.mode==='handoff'?'At destination':!s.itemCollected?'To pickup':'Delivering'):urgent?'Urgent':id==='you'?'Your request':index===1?'Up next':'';
-      return `<li><button type="button" class="queue-item ${id==='you'?'is-you':''} ${active?'is-active':''}" data-select="${id}" aria-label="${index+1}. ${p.name}, ${item}, ${id==='you'?studyRoom:p.room}. ${tag}"><span class="queue-number">${String(index+1).padStart(2,'0')}</span><img class="queue-person" src="${portraits[id]}" alt="" width="28" height="31"><span class="queue-copy"><span class="queue-name">${p.name}${tag?`<span class="queue-item-tag ${urgent?'urgent':''}">${tag}</span>`:''}</span><span class="queue-item-name">${item}</span><span class="queue-room">${LOCATIONS[PICKUPS[id]].name} → ${id==='you'?studyRoom:p.room}</span></span><span class="queue-eta" data-queue-eta="${id}"></span></button></li>`;
+      return `<li><button type="button" class="queue-item ${id==='you'?'is-you':''} ${active?'is-active':''}" data-select="${id}" aria-label="${index+1}. ${p.name}, ${item}, ${id==='you'?studyRoom:p.room}. ${tag}"><span class="queue-number">${String(index+1).padStart(2,'0')}</span><img class="queue-person" src="${portraits[id]}" alt="" width="28" height="31"><span class="queue-copy"><span class="queue-name">${p.name}${tag?`<span class="queue-item-tag ${urgent?'urgent':''}">${tag}</span>`:''}</span><span class="queue-item-name">${item}</span><span class="queue-room">${p.pickupLabel??LOCATIONS[PICKUPS[id]].name} → ${id==='you'?studyRoom:p.room}</span></span><span class="queue-eta" data-queue-eta="${id}"></span></button></li>`;
     }).join(''):'<li class="queue-empty">All parcels delivered. A little quieter, for now.</li>';
     if(focused)$(`[data-select="${focused}"]`)?.focus({preventScroll:true});
     renderedQueueKey=key;
@@ -141,9 +145,9 @@ function render(s){
     status.textContent=s.finished?'All deliveries complete':!playing?'Simulation paused':phase;
   }
   if(!baseline){
-    const current=PEOPLE[s.activeOrderId],pickup=LOCATIONS[PICKUPS[s.activeOrderId]];
+    const current=deliveryPerson(s.activeOrderId,scriptId),pickup=LOCATIONS[PICKUPS[s.activeOrderId]];
     const recipient=s.activeOrderId==='you'?'you':current?.name;
-    $('[data-next-stop]').textContent=s.finished?'All done, for now.':collecting?pickup.name:s.activeOrderId==='you'?studyRoom:current.room;
+    $('[data-next-stop]').textContent=s.finished?'All done, for now.':collecting?(current.pickupLabel??pickup.name):s.activeOrderId==='you'?studyRoom:current.room;
     $('[data-next-description]').textContent=s.finished?'Every parcel has found its person.':collecting?`${s.robot.mode==='collecting'?'Collecting':'Picking up'} ${itemName(s.activeOrderId).toLowerCase()}`:s.robot.mode==='handoff'?`Handing over ${itemName(s.activeOrderId).toLowerCase()} to ${recipient}`:`Delivering ${itemName(s.activeOrderId).toLowerCase()} to ${recipient}`;
     $('[data-robot-state]').textContent=s.finished?'Taking a break':!playing?'Paused':s.robot.mode==='collecting'?'Collecting item':s.robot.mode==='handoff'?'At the delivery point':'On the move';
   }
@@ -151,7 +155,7 @@ function render(s){
   $('[data-trigger]').disabled=s.eventApplied||s.finished;
   $('[data-trigger]').textContent=s.eventApplied?'Change applied ✓':'Next change ↗';
   $('[data-event-status]').textContent=s.finished?'Scenario complete · Restart to explore again':s.nextIncidentAt===null?'Scripted change applied':`Script ${scriptId} · Next change at ${clock(s.nextIncidentAt)}`;
-  $('[data-selected-location]').textContent=selected==='you'?`Your delivery point · ${studyRoom}`:`${PEOPLE[selected].name} · ${PEOPLE[selected].room}`;
+  $('[data-selected-location]').textContent=selected==='you'?`Your delivery point · ${studyRoom}`:`${deliveryPerson(selected,scriptId).name} · ${PEOPLE[selected].room}`;
   $$('[data-enhanced]').forEach(el=>el.hidden=baseline);
   $$('[data-condition]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.condition===condition)));
 }

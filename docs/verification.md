@@ -86,3 +86,9 @@ Automated checks cover one-trial JSON grouping, filenames, event deduplication, 
 ## Moderator trial assignment
 
 Seventeen tests pass. Automated coverage checks moderator and workspace permissions, roster limits, keeping a running trial intact, starting a fresh session after pickup, and sending notifications for the new assignment. Rehearse arming trials from two moderator accounts in the Slack workspace after setting `SLACK_MODERATOR_USER_IDS`.
+
+## Pilot robot labels and opening route
+
+All 17 tests and `npm run check` pass. Engine tests verify movement at 39 seconds and the first pickup at 40 seconds in both rooms, scripts, and incident types. Headless Chrome verified the local study flow in baseline at 390 × 844 and enhanced at 1280 × 800 using an accelerated clock. Checks covered the robot labels, the ETA notice and arrival confirmation in the delivery panel, and pickup confirmation. Hosted Slack was outside this test.
+
+Headless Chrome verified the Session B enhanced explanation and Robin’s boxed coffee order label after triggering the priority change. Automated Slack tests verified that the enhanced ETA DM includes the coffee explanation.

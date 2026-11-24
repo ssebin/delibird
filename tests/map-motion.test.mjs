@@ -8,13 +8,13 @@ test('shared map blends straight movement and snaps at turns, handoffs, or long 
     positions: {},
     roomLabels: [],
     nameLabels: {you: {el: {querySelector: () => ({}), classList: {toggle() {}}}}},
-    robotLabel: {},
+    robotLabel: {classList: {toggle() {}}},
     placeLabels() {},
     paint() {},
     queueRobotFrame() {}
   });
-  function update(time, x, y, heading, mode = 'moving') {
-    map.update({time, robot: {x,y,heading,mode}, queue: [], completed: []}, 'baseline', {smooth: true});
+  function update(time, x, y, heading, mode = 'moving', awaitingConfirmation = false) {
+    map.update({time, robot: {x,y,heading,mode}, queue: [], completed: [], awaitingConfirmation}, 'baseline', {smooth: true});
   }
   update(0, 10, 10, 'right');
   update(0.1, 12, 10, 'right');
@@ -26,7 +26,12 @@ test('shared map blends straight movement and snaps at turns, handoffs, or long 
   assert.equal(map.robotMotion, null);
   update(0.3, 12, 14, 'down', 'handoff');
   assert.equal(map.robotMotion, null);
-  update(0.4, 12, 14, 'down');
+  assert.equal(map.robotLabel.textContent, 'Handing over item');
+  update(0.4, 12, 14, 'down', 'collecting');
+  assert.equal(map.robotLabel.textContent, 'Picking up item');
+  update(0.5, 12, 14, 'down', 'handoff', true);
+  assert.equal(map.robotLabel.textContent, 'Waiting for pickup');
+  update(0.6, 12, 14, 'down');
   update(2, 12, 46, 'down');
   assert.equal(map.robotMotion, null);
 });

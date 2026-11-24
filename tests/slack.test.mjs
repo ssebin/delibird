@@ -158,14 +158,14 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   assert.equal(store.read(enhanced).notifications.length, 0);
   assert.deepEqual(store.read(baseline).notifications.map(({kind,acceptedAt,elapsedSeconds})=>({kind,acceptedAt,elapsedSeconds})),
     [{kind:'eta_update',acceptedAt:new Date(startedAtMs+now).toISOString(),elapsedSeconds:301}]);
-  assert.doesNotMatch(posted[0].text, /meeting|current delivery/);
+  assert.doesNotMatch(posted[0].text, /meeting|coffee|current delivery/);
   assert.match(posted[0].text, /changed to 00:08 KST/);
   assert.ok(posted[0].text.includes(baseline));
 
   now += 10000;
   await notify();
   assert.equal(posted.length, 2);
-  assert.match(posted[1].text, /meeting/);
+  assert.match(posted[1].text, /Robin needs a boxed coffee order/);
   assert.match(posted[1].text, /confidential document/);
   assert.ok(posted[1].text.includes(enhanced));
 

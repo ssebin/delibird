@@ -1,4 +1,4 @@
-import {WORLD,LOCATIONS,PEOPLE} from '../simulation/scenarios.js';
+import {WORLD,LOCATIONS,PEOPLE,deliveryPerson} from '../simulation/scenarios.js';
 import {createOfficeCanvas,createPersonCanvas,createRobotCanvas} from './art.js';
 import {HALLS,ROOMS,SEATS,DEFAULT_STUDY_ROOM} from '../simulation/floor.js';
 const BACKGROUND_PEOPLE=[['leo',765,788],['alex',837,788],['nina',909,788],['sam',981,788],
@@ -167,7 +167,7 @@ export class PixelOfficeMap {
     const s=this.snapshot,frame=this.reduced?0:Math.floor(s.time*1.4)%2,blink=!this.reduced&&Math.floor(s.time)%13===12?2:0;
     const {x:robotX,y:robotY}=this.getRobotPosition(now);
     this.robotLabel.style.left=`${Math.round(this.offsetX+robotX*this.scale)}px`;
-    this.robotLabel.style.top=`${Math.round(this.offsetY+(robotY-28)*this.scale)}px`;
+    this.robotLabel.style.top=`${Math.round(this.offsetY+(robotY-35)*this.scale)}px`;
     if(this.app){
       this.routeGraphics.clear();for(const [x,y,w,h,color,alpha] of this.routeMarks())this.routeGraphics.rect(x,y,w,h).fill({color,alpha});
       this.selectionGraphics.clear();for(const [x,y,w,h,color,alpha] of this.selectionMarks())this.selectionGraphics.rect(x,y,w,h).fill({color,alpha});
@@ -199,6 +199,9 @@ export class PixelOfficeMap {
         ? {...this.getRobotPosition(now),start:now,duration:Math.min(180,elapsed*1000)}
         : null;
     }
+    if(this.snapshot?.scriptId!==snapshot.scriptId&&this.nameLabels.alex){
+      this.nameLabels.alex.el.firstChild.nodeValue=deliveryPerson('alex',snapshot.scriptId).shortName;
+    }
     this.snapshot=snapshot;this.condition=condition;
     const seat=SEATS[snapshot.studyRoom??DEFAULT_STUDY_ROOM];
     this.positions.you=seat;
@@ -211,7 +214,12 @@ export class PixelOfficeMap {
       el.hidden=!this.personSelectable(id);const rank=snapshot.queue.indexOf(id)+1;
       el.querySelector('b').textContent=condition==='enhanced'?(rank?String(rank):'✓'):'';el.classList.toggle('is-selected',id===this.selected);el.classList.toggle('is-delivered',snapshot.completed.includes(id));
     }
-    this.robotLabel.hidden=snapshot.finished;this.robotLabel.textContent=condition==='enhanced'&&snapshot.robot.mode==='handoff'?'handoff':'Delibird';this.placeLabels();this.paint(now);this.queueRobotFrame();
+    const phase=snapshot.robot.mode;
+    const action=snapshot.awaitingConfirmation?'Waiting for pickup':phase==='collecting'?'Picking up item':phase==='handoff'?'Handing over item':'';
+    this.robotLabel.hidden=snapshot.finished;
+    this.robotLabel.classList.toggle('is-working',!!action);
+    this.robotLabel.textContent=action||'Delibird';
+    this.placeLabels();this.paint(now);this.queueRobotFrame();
   }
   destroy(){if(this.animationFrame!==undefined)cancelAnimationFrame(this.animationFrame);this.observer?.disconnect();if(this.app)this.app.destroy(true,{children:true,texture:true,textureSource:true});else this.canvas?.remove();this.labels?.remove();}
 }
