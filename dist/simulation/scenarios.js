@@ -7,14 +7,14 @@ export const PEOPLE = Object.freeze({
   leo: {id:'leo',name:'Leo',shortName:'Leo',item:'Meeting supplies',room:'A266',color:'#667e57',shirt:'#8eaa72',skin:'#c99674',hair:'#4e3b32'},
   nina: {id:'nina',name:'Hana',shortName:'Hana',item:'Lab notebooks',room:'A251',color:'#698c92',shirt:'#8db4b5',skin:'#a96f50',hair:'#302e32'},
   sam: {id:'sam',name:'Jisoo',shortName:'Jisoo',item:'Equipment parts',room:'A263',color:'#a28b50',shirt:'#d0b776',skin:'#efd0ac',hair:'#ad724c'},
-  ivy: {id:'ivy',name:'Claire',shortName:'Claire',item:'Workshop materials',room:'A248',color:'#a2677e',shirt:'#cf96ab',skin:'#cf9974',hair:'#403337'},
+  ivy: {id:'ivy',name:'Claire',shortName:'Claire',item:'Workshop materials',room:'A203',color:'#a2677e',shirt:'#cf96ab',skin:'#cf9974',hair:'#403337'},
   noah: {id:'noah',name:'Junho',shortName:'Junho',item:'Office supplies',room:'D202',color:'#687eaa',shirt:'#92a8cd',skin:'#81543e',hair:'#302c29'},
   erin: {id:'erin',name:'Erin',shortName:'Erin',item:'Presentation adapter',room:'A213',color:'#a28b50',shirt:'#d0b776',skin:'#efd0ac',hair:'#55483f'},
   alex: {id:'alex',name:'Alex',shortName:'Alex',item:'Meeting printouts',room:'A215',color:'#567d96',shirt:'#84adc2',skin:'#e3b28b',hair:'#624b3e'}
 });
 export const SCENARIOS = Object.freeze({
   urgency: {id:'urgency',name:'Urgency-first',shortName:'Urgency',reasonCode:'URGENT_REQUEST',title:'An urgent delivery moved ahead',summary:'Alex needs printouts for a meeting starting soon. Their request goes next; the current delivery continues.',initialQueue:['maya','nina','sam','you'],reorderedQueue:['alex','maya','nina','sam','you','leo','noah','ivy']},
-  efficiency: {id:'efficiency',name:'Efficiency-first',shortName:'Efficiency',reasonCode:'ROUTE_EFFICIENCY',title:'Pending deliveries were reordered',summary:'Claire just requested a delivery. Serving Claire before you shortens the remaining route. The current delivery continues.',initialQueue:['maya','nina','sam','you'],reorderedQueue:['maya','nina','sam','ivy','you','noah','leo']}
+  efficiency: {id:'efficiency',name:'Efficiency-first',shortName:'Efficiency',reasonCode:'ROUTE_EFFICIENCY',title:'Pending deliveries were reordered',summary:'Claire just requested workshop materials. After the current delivery, Delibird can pick them up at A201 and drop them off at nearby A203 before heading to your pickup counter. That avoids a separate trip back east later.',initialQueue:['maya','nina','sam','you'],reorderedQueue:['maya','nina','sam','ivy','you','leo','noah']}
 });
 export const FOLLOW_UP_REQUESTS = Object.freeze([
   {orderId:'leo',at:45}, {orderId:'noah',at:75}

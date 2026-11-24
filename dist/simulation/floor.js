@@ -53,7 +53,7 @@ export const LOCATIONS = Object.fromEntries([
   location('sam','A263 · Meeting room',[...east,[1160,453],[1416,453]]),
   location('leo','A266 · Meeting room',[...east,[1160,453],[1345,453]]),
   location('noah','D202 · Meeting room',[...d,[740,551]]),
-  location('ivy','A248 · Meeting room',[...west,[360,166],[294,166]]),
+  location('ivy','A203 · Meeting room',[...east,[1230,720]]),
   location('alex','A215 · Lecture room',[...west,[440,720]]),
   location('erin','A213 · Lecture room',[...d,[585,720]]),
   location('D205','D205',[...d,[740,278],[817,278]]),
@@ -63,6 +63,6 @@ LOCATIONS.you=LOCATIONS[DEFAULT_STUDY_ROOM];
 
 export const SEATS = {
   maya:{x:124,y:422},nina:{x:190,y:218},sam:{x:1416,y:507},leo:{x:1345,y:407},
-  noah:{x:665,y:582},ivy:{x:294,y:218},alex:{x:440,y:778},erin:{x:585,y:778},
+  noah:{x:665,y:582},ivy:{x:1230,y:678},alex:{x:440,y:778},erin:{x:585,y:778},
   D205:{x:817,y:239},D206:{x:907,y:239}
 };

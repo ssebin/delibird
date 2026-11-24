@@ -96,3 +96,5 @@ Headless Chrome verified the Session B enhanced explanation and Robin’s boxed 
 The staggered queue checks confirm the participant starts last and that each new request appends without changing the participant’s ETA. Headless Chrome verified the Session B enhanced queue and Claire’s move ahead at the 3-minute optimization incident.
 
 For the revised Efficiency trigger, headless Chrome verified that Claire is absent before 3:00 in Session B and first appears ahead of the participant alongside the ETA update. Engine tests cover the same arrival-triggered route check at both session times and verify that the active delivery continues.
+
+Claire’s move to A203 was checked in both sessions, both incident types, and both study rooms. The route tests verify corridor clearance and confirm the Efficiency reorder saves 247 map pixels while preserving the relative order of all other requests. Headless Chrome verified the A203 queue entry and A201-to-A203 explanation.

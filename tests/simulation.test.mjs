@@ -12,7 +12,7 @@ test('urgent request keeps the active delivery and pushes the user back once',()
 });
 test('efficiency scenario reduces total travel and records the individual wait cost',()=>{
   const sim=new DeliverySimulation({scenarioId:'efficiency'});sim.advance(301);
-  const s=sim.getSnapshot();assert.deepEqual(s.queue,['sam','ivy','you','noah','leo']);
+  const s=sim.getSnapshot();assert.deepEqual(s.queue,['sam','ivy','you','leo','noah']);
   assert.ok(s.change.travelSavedPixels>0);assert.ok(s.change.additionalSeconds>0);
 });
 test('different frame sizes produce the same state and event sequence',()=>{
@@ -77,7 +77,9 @@ test('each session has one genuine delay without interrupting the current delive
     assert.ok(sim.state.queue.includes('ivy'));
     assert.ok(sim.state.change.newEta>sim.state.change.previousEta);
     if(scenarioId==='efficiency'){
-      assert.ok(sim.state.change.travelSavedPixels>0);
+      assert.equal(sim.state.change.travelSavedPixels,247);
+      assert.deepEqual(sim.state.change.afterQueue.filter(id=>id!=='ivy'),
+        sim.state.change.beforeQueue.filter(id=>id!=='ivy'));
       assert.ok(sim.state.queue.indexOf('ivy')<sim.state.queue.indexOf('you'));
     }else assert.ok(sim.state.queue.indexOf('ivy')>sim.state.queue.indexOf('you'));
     if(scenarioId==='urgency')assert.match(sim.state.change.summary,scriptId==='A'?/meeting starting soon/:/Robin needs a boxed coffee order/);

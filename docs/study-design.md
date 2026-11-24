@@ -39,12 +39,12 @@ The queue starts with Maya → Hana → Jisoo → You. Leo and Junho join the ba
 | A | 5:00 elapsed | Jisoo |
 | B | 3:00 elapsed | Hana |
 
-Urgency inserts a request immediately after the active delivery. In A, Alex needs printouts for a meeting starting soon. In B, Robin needs a boxed coffee order before an event opens in A215. Both items are staged at the A219 pickup point and handed off outside A215. Route optimization reorders the remaining requests when Claire joins, placing her ahead of the participant and saving 454 logical pixels of remaining travel in each script. Both protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
+Urgency inserts a request immediately after the active delivery. In A, Alex needs printouts for a meeting starting soon. In B, Robin needs a boxed coffee order before an event opens in A215. Both items are staged at the A219 pickup point and handed off outside A215. Route optimization reorders the remaining requests when Claire joins, placing her ahead of the participant and saving 247 logical pixels of remaining travel in each script. Claire’s materials are collected from A201 and delivered outside nearby A203 in both incident types. In Efficiency, moving only Claire ahead adds about 53 seconds to the participant’s wait. Both incident types protect the active delivery. Neither scenario changes the robot speed or map between interfaces.
 
 | Study room | Initial ETA | Urgency A arrival | Urgency B arrival | Optimization A/B arrival |
 | --- | --- | --- | --- | --- |
-| D206 | 7:49 | 8:51 | 8:24 | 10:01 |
-| D205 | 7:44 | 8:46 | 8:19 | 9:56 |
+| D206 | 7:49 | 8:51 | 8:24 | 8:41 |
+| D205 | 7:44 | 8:46 | 8:19 | 8:37 |
 
 Times are elapsed and rounded to the nearest second. They use the shared D202 pickup point. The participant is still pending at both scripted delay times. Slack and the shared map anchor the displayed clock to the real trial start and show Korean Standard Time. ETA labels round up to the next minute. Demo playback uses the fictional office clock.
 
