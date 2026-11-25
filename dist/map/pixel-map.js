@@ -1,4 +1,4 @@
-import {WORLD,LOCATIONS,PEOPLE,deliveryPerson} from '../simulation/scenarios.js';
+import {WORLD,LOCATIONS,PEOPLE,deliveryPerson,deliveryDestination} from '../simulation/scenarios.js';
 import {createOfficeCanvas,createPersonCanvas,createRobotCanvas} from './art.js';
 import {HALLS,ROOMS,SEATS,DEFAULT_STUDY_ROOM} from '../simulation/floor.js';
 const BACKGROUND_PEOPLE=[['leo',765,788],['alex',837,788],['nina',909,788],['sam',981,788],
@@ -126,7 +126,7 @@ export class PixelOfficeMap {
     });
   }
   setZoom(value){this.zoom=Math.max(1,Math.min(3,value));this.host.classList.toggle('is-zoomed',this.zoom>1);this.resize();return this.zoom;}
-  focusLocation(id){if(id==='you')id=this.snapshot?.studyRoom??DEFAULT_STUDY_ROOM;if(LOCATIONS[id]){this.cameraFocus={...LOCATIONS[id].position};this.resize();}}
+  focusLocation(id){if(id==='you')id=this.snapshot?.studyRoom??DEFAULT_STUDY_ROOM;id=deliveryDestination(id,this.snapshot?.scriptId);if(LOCATIONS[id]){this.cameraFocus={...LOCATIONS[id].position};this.resize();}}
   select(id){this.selected=id;if(this.snapshot)this.update(this.snapshot,this.condition);}
   personSelectable(id){return this.condition!=='baseline'||id==='you';}
   routeMarks(){
@@ -136,7 +136,7 @@ export class PixelOfficeMap {
       const a=points[j-1],b=points[j],distance=Math.hypot(b.x-a.x,b.y-a.y);
       for(let d=3;d<distance;d+=12){const t=d/distance;marks.push([Math.round(a.x+(b.x-a.x)*t)-2,Math.round(a.y+(b.y-a.y)*t)-2,4,4,0x71835a,.64]);}
     }
-    if(this.snapshot?.activeOrderId){const id=this.snapshot.activeOrderId;const p=LOCATIONS[id==='you'?this.snapshot.studyRoom??DEFAULT_STUDY_ROOM:id].position;marks.push([p.x-9,p.y-4,18,8,0xa6bc80,.45]);}return marks;
+    if(this.snapshot?.activeOrderId){const id=this.snapshot.activeOrderId;const p=LOCATIONS[id==='you'?this.snapshot.studyRoom??DEFAULT_STUDY_ROOM:deliveryDestination(id,this.snapshot.scriptId)].position;marks.push([p.x-9,p.y-4,18,8,0xa6bc80,.45]);}return marks;
   }
   selectionMarks(){
     if(!this.selected||!this.personSelectable(this.selected))return [];

@@ -25,10 +25,17 @@ export const SESSION_SCRIPTS=Object.freeze({
     id:'A',incidentAt:300,item:'Snack sample',requestName:'snack sample',
     urgencyTiming:{
       initialEta:840,
-      pixelsPerSecond:10,
+      initialQueue:['sam','nina','maya','you'],
+      pixelsPerSecond:9.7,
+      pickupSeconds:30,
+      handoffSeconds:30,
+      orders:{
+        alex:{pickup:'pantry',destination:'leo',item:'Boxed coffee order'},
+        erin:{pickup:'storage',destination:'maya',item:'Presentation adapter'}
+      },
       delays:[
-        {at:420,orderId:'alex',eta:1200},
-        {at:960,orderId:'erin',eta:1500,summary:'Erin needs a presentation adapter for a talk starting soon. Their request goes next; the current delivery continues.'}
+        {at:420,orderId:'alex',eta:1200,summary:'Alex needs a boxed coffee order in A266 for a meeting starting soon. Their request goes next after the current delivery.'},
+        {at:960,orderId:'erin',eta:1500,summary:'Erin needs a presentation adapter in A230 for a workshop starting soon. Their request goes next after the current delivery.'}
       ]
     }
   },
@@ -40,6 +47,8 @@ export const SESSION_SCRIPTS=Object.freeze({
 });
 export function deliveryPerson(id,scriptId) {
   const person=PEOPLE[id];
+  const snackOrder=SESSION_SCRIPTS[scriptId]?.urgencyTiming?.orders[id];
+  if(snackOrder)return {...person,item:snackOrder.item,room:LOCATIONS[snackOrder.destination].name.split(' · ')[0]};
   const urgentRecipient=id==='alex'&&SESSION_SCRIPTS[scriptId]?.urgentRecipient;
   return urgentRecipient?{...person,...urgentRecipient}:person;
 }
@@ -70,13 +79,21 @@ export function routeBetween(fromId,toId,studyRoom=DEFAULT_STUDY_ROOM) {
   }
   return points;
 }
-export function deliveryRoute(fromId,orderId,studyRoom) {
-  const pickup=PICKUPS[orderId];
-  return [...routeBetween(fromId,pickup,studyRoom),...routeBetween(pickup,orderId,studyRoom).slice(1)];
+export function deliveryPickup(id,scriptId) {
+  return SESSION_SCRIPTS[scriptId]?.urgencyTiming?.orders[id]?.pickup??PICKUPS[id];
+}
+export function deliveryDestination(id,scriptId) {
+  return SESSION_SCRIPTS[scriptId]?.urgencyTiming?.orders[id]?.destination??id;
+}
+export function deliveryRoute(fromId,orderId,studyRoom,scriptId) {
+  const pickup=deliveryPickup(orderId,scriptId);
+  const from=deliveryDestination(fromId,scriptId);
+  const destination=deliveryDestination(orderId,scriptId);
+  return [...routeBetween(from,pickup,studyRoom),...routeBetween(pickup,destination,studyRoom).slice(1)];
 }
 export function pathLength(path) {return path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-path[i].x,p.y-path[i].y),0);}
-export function routeLengthForQueue(fromId,queue,studyRoom) {
-  return queue.reduce((sum,id,i)=>sum+pathLength(deliveryRoute(i?queue[i-1]:fromId,id,studyRoom)),0);
+export function routeLengthForQueue(fromId,queue,studyRoom,scriptId) {
+  return queue.reduce((sum,id,i)=>sum+pathLength(deliveryRoute(i?queue[i-1]:fromId,id,studyRoom,scriptId)),0);
 }
 const studyClock = new Intl.DateTimeFormat('en-GB', {
   timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'

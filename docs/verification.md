@@ -112,3 +112,7 @@ Headless Chrome verified both map conditions in D205 using an accelerated study 
 ## Snack travel and moderator advance cue
 
 Engine tests cover unchanged snack ETAs with slower travel and eight-second pickups. Stubbed Slack tests cover identical delay text in both conditions, a private heads-up for the arming moderator at 24:00, and one arrival cue at 25:00. Headless Chrome verified both revised ETAs and pickup confirmation in D205 in both conditions with an accelerated clock. Hosted Slack still needs rehearsal.
+
+## One urgent request per incident
+
+All 18 tests and the syntax and asset checks pass. Engine checks verify exactly one insertion at each incident, constant travel speed before and after both delays, 30-second pickups, coworker handoffs within three seconds of 30 seconds, route clearance, and arrival at 25:00 in either study room. Headless Chrome verified the two ETA updates and snack pickup in both conditions in D205 with an accelerated clock.

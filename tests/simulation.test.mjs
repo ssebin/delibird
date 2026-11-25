@@ -2,13 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DeliverySimulation} from '../dist/simulation/engine.js';
 import {HALLS,ROOMS,STUDY_ROOMS} from '../dist/simulation/floor.js';
-import {LOCATIONS,routeBetween,pathLength,deliveryRoute} from '../dist/simulation/scenarios.js';
+import {LOCATIONS,routeBetween,pathLength,deliveryRoute,deliveryDestination,deliveryPickup} from '../dist/simulation/scenarios.js';
 test('urgent request keeps the active delivery and pushes the user back twice on the snack schedule',()=>{
   for(const studyRoom of STUDY_ROOMS){
     const trial=new DeliverySimulation({studyRoom});
     const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7);
     near(trial.getSnapshot().forecast.you,840);
-    for(const [at,active,urgent,eta] of [[420,'nina','alex',1200],[960,'sam','erin',1500]]){
+    for(const [at,active,urgent,eta] of [
+      [420,'nina','alex',1200],
+      [960,'maya','erin',1500]
+    ]){
       const before=trial.advance(at-trial.state.time-1);
       assert.equal(before.activeOrderId,active);
       const changed=trial.advance(1);
@@ -20,7 +23,20 @@ test('urgent request keeps the active delivery and pushes the user back twice on
     }
     assert.equal(trial.advance(1499-trial.state.time).awaitingConfirmation,false);
     assert.equal(trial.advance(1).awaitingConfirmation,true);
+    const motion=new DeliverySimulation({studyRoom});
+    for(const at of [20,470,1100]){
+      const before=motion.advance(at-motion.state.time).robot;
+      const after=motion.advance(1).robot;
+      assert.equal(before.mode,'moving');
+      assert.equal(after.mode,'moving');
+      near(Math.hypot(after.x-before.x,after.y-before.y),9.7);
+    }
     const events=trial.drainEvents();
+    for(const id of ['alex','erin']){
+      const start=events.find(event=>event.type==='delivery_started'&&event.orderId===id);
+      assert.equal(start.pickupId,deliveryPickup(id,'A'));
+      assert.deepEqual(start.route.at(-1),LOCATIONS[deliveryDestination(id,'A')].position);
+    }
     assert.equal(events.filter(event=>event.type==='queue_reordered').length,2);
     near(events.find(event=>event.type==='delivery_arrived'&&event.orderId==='you').simulationSeconds,1500);
   }
@@ -56,7 +72,7 @@ test('both scenarios complete every request exactly once',()=>{
   }
 });
 test('every planned route uses only orthogonal segments and reaches the correct desk',()=>{
-  for(const from of Object.keys(LOCATIONS))for(const to of Object.keys(LOCATIONS).filter(id=>id!=='home')){
+  for(const scriptId of ['A','B'])for(const from of Object.keys(LOCATIONS))for(const to of Object.keys(LOCATIONS).filter(id=>id!=='home')){
     const path=routeBetween(from,to);assert.deepEqual(path.at(-1),LOCATIONS[to].position);
     for(let i=1;i<path.length;i++)assert.ok(path[i].x===path[i-1].x||path[i].y===path[i-1].y,`${from} to ${to} crosses a wall diagonally`);
     assert.ok(pathLength(path)>=0);
@@ -72,20 +88,19 @@ test('scripted changes preserve the current delivery and collect each request be
     const sim=new DeliverySimulation({scenarioId,scriptId,studyRoom});
     const initial=sim.getSnapshot();
     const initialPosition=initial.robot;
-    assert.deepEqual(initial.queue,['maya','nina','sam','you']);
     const snackUrgency=scriptId==='A'&&scenarioId==='urgency';
-    const firstPickup=snackUrgency?80:40;
-    const lateOpen=sim.advance(39);
+    const firstPickup=snackUrgency?246/9.7:40;
+    assert.deepEqual(initial.queue,snackUrgency?['sam','nina','maya','you']:['maya','nina','sam','you']);
+    const lateOpen=sim.advance(firstPickup-1);
     assert.equal(lateOpen.robot.mode,'moving');
-    assert.equal(lateOpen.activeOrderId,'maya');
+    assert.equal(lateOpen.activeOrderId,initial.queue[0]);
     assert.notDeepEqual(lateOpen.robot,initialPosition);
-    if(!snackUrgency)assert.equal(sim.advance(1).robot.mode,'collecting');
+    assert.equal(sim.advance(1).robot.mode,'collecting');
     for(const [time,behind] of [[45,['leo']],[75,['leo','noah']]]){
       const snapshot=sim.advance(time-sim.state.time);
       assert.deepEqual(snapshot.queue.slice(snapshot.queue.indexOf('you')+1),behind);
       assert.ok(Math.abs(snapshot.forecast.you-initial.forecast.you)<1e-7);
     }
-    if(snackUrgency)assert.equal(sim.advance(firstPickup-sim.state.time).robot.mode,'collecting');
     const at=snackUrgency?420:scriptId==='A'?300:180;
     sim.advance(at-sim.state.time-.01);const active=sim.state.activeOrderId;
     assert.equal(sim.state.change,null);
@@ -101,7 +116,7 @@ test('scripted changes preserve the current delivery and collect each request be
       assert.ok(sim.state.queue.indexOf('ivy')<sim.state.queue.indexOf('you'));
     }else assert.ok(sim.state.queue.indexOf('ivy')>sim.state.queue.indexOf('you'));
     if(scenarioId==='urgency')assert.match(sim.state.change.summary,scriptId==='A'?/meeting starting soon/:/Robin needs a boxed coffee order/);
-    assert.equal(sim.state.change.at,at);
+    assert.ok(Math.abs(sim.state.change.at-at)<1e-7);
     assert.equal(sim.getSnapshot().incidentCount,1);if(!snackUrgency)assert.equal(sim.applyPriorityEvent(),false);
     sim.advance(1501);assert.ok(sim.confirmHandoff());
     sim.advance(1200);assert.ok(sim.state.finished);
@@ -110,8 +125,12 @@ test('scripted changes preserve the current delivery and collect each request be
       const pickup=events.findIndex(e=>e.type==='item_collected'&&e.orderId===id);
       const arrival=events.findIndex(e=>e.type==='delivery_arrived'&&e.orderId===id);
       assert.ok(pickup>=0&&pickup<arrival,`${id} collected before arrival`);
+      if(id!=='you'){
+        const completed=events.find(e=>e.type==='delivery_completed'&&e.orderId===id);
+        assert.ok(Math.abs(completed.simulationSeconds-events[arrival].simulationSeconds-(snackUrgency?30:24))<=3);
+      }
       const collection=events.find(e=>e.type==='collection_started'&&e.orderId===id);
-      assert.ok(Math.abs(events[pickup].simulationSeconds-collection.simulationSeconds-8)<1e-7);
+      assert.ok(Math.abs(events[pickup].simulationSeconds-collection.simulationSeconds-(snackUrgency?30:8))<1e-7);
     }
   }
 });
@@ -120,8 +139,8 @@ test('delivery routes stay in the second-floor corridors and reach both study do
   const interiors=ROOMS.map(([,x,y,w,h])=>[x+1,y+1,w-2,h-2]);
   for(const studyRoom of STUDY_ROOMS){
     assert.deepEqual(deliveryRoute('home','you',studyRoom).at(-1),LOCATIONS[studyRoom].position);
-    for(const from of Object.keys(LOCATIONS))for(const to of ['maya','nina','sam','you','leo','ivy','noah','alex','erin']){
-      const path=deliveryRoute(from,to,studyRoom);
+    for(const scriptId of ['A','B'])for(const from of Object.keys(LOCATIONS))for(const to of ['maya','nina','sam','you','leo','ivy','noah','alex','erin']){
+      const path=deliveryRoute(from,to,studyRoom,scriptId);
       for(let i=1;i<path.length;i++){
         const a=path[i-1],b=path[i],steps=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y),1);
         for(let step=0;step<=steps;step++){

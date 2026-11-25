@@ -33,13 +33,13 @@ PixiJS draws textures created from the original Canvas art. If WebGL is unavaila
 
 ## Scenarios and study links
 
-- Urgency inserts urgent requests (Alex’s meeting printouts and Erin’s presentation adapter in Session A, or Robin’s boxed coffee order in Session B) ahead of pending requests while protecting the current job.
+- Urgency prioritizes one request at each incident in Session A, or Robin’s boxed coffee order in Session B ahead of pending requests while protecting the current job.
 - The participant starts last in the queue. Leo and Junho join one by one behind the participant. Claire also joins the back in Urgency.
 - Route optimization compares routes when Claire’s new request arrives and places it ahead of yours because that shortens the remaining route.
-- Every request includes a collection trip, a collection stop, and a trip to the recipient. Coworker handoffs take 24 seconds. At the study room, Delibird waits until the participant selects **I’ve taken it** on the map.
+- Every request includes a collection trip, a collection stop, and a trip to the recipient. Coworker handoffs usually take 24 seconds. At the study room, Delibird waits until the participant selects **I’ve taken it** on the map.
 - Both interfaces show identical robot movement and ETA, with ETA and arrival notices in the delivery panel and short labels above the robot during pickup and handoff. Baseline shows your delivery summary and a generic activity status that switches to delivering after your item is collected. Enhanced also shows the route, pickup details, queue, ranks, and delay rationale.
 
-Session A with Urgency is the 30-minute snack pilot. The initial ETA is 14:00 elapsed. Urgent requests at 7:00 and 16:00 update it to 20:00 and 25:00 respectively. The snack arrives at 25:00 in D205 or D206. The snack robot travels more slowly, with eight-second pickups. Session A with route optimization retains its 5:00 change, and Session B retains its 3:00 change. Both items use the D202 pickup counter. Shared trials show clock times in KST. See [study design and detailed scripts](docs/study-design.md).
+Session A with Urgency is the 30-minute snack pilot. The initial ETA is 14:00 elapsed. Urgent requests at 7:00 and 16:00 update it to 20:00 and 25:00 respectively. The snack arrives at 25:00 in D205 or D206. Delibird travels at a fixed 9.7 map pixels per second during the snack trial. Pickups take 30 seconds and coworker handoffs take about 28–31 seconds. Session A with route optimization retains its 5:00 change, and Session B retains its 3:00 change. Both items use the D202 pickup counter. Shared trials show clock times in KST. See [study design and detailed scripts](docs/study-design.md).
 
 ```text
 ?study=1&scenario=urgency&condition=enhanced&session=A&room=D206&participant=P01
