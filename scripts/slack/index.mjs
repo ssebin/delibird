@@ -3,7 +3,7 @@ import {clockLabel, SESSION_SCRIPTS, STUDY_ROOMS} from '../../dist/simulation/sc
 
 const ARM_USAGE = '`/delibird arm MEMBER_ID A|B baseline|enhanced [urgency|efficiency] [D205|D206]`';
 
-function assignTrial(store, trialIds, argumentsText) {
+function assignTrial(store, trialIds, handoffModerators, moderatorId, argumentsText) {
   const [member, script, conditionInput, scenarioInput, roomInput, ...extra] = argumentsText.split(/\s+/);
   const memberId = member.match(/^<@([UW][A-Z0-9]+)(?:\|[^>]+)?>$/i)?.[1].toUpperCase() ?? member.toUpperCase();
   const scriptId = script?.toUpperCase();
@@ -31,8 +31,9 @@ function assignTrial(store, trialIds, argumentsText) {
   const sameAssignment = ['scriptId','condition','scenarioId','studyRoom']
     .every(key => config[key] === previous.config[key]);
   if (previous.snapshot || !sameAssignment) trialIds.set(memberId, store.arm(config));
+  handoffModerators.set(memberId, {trialId: trialIds.get(memberId), moderatorId});
   const {requestName} = SESSION_SCRIPTS[scriptId];
-  return `Armed ${config.participantId} · Session ${scriptId} · ${condition} · ${config.scenarioId} · ${config.studyRoom}. Ask them to enter \`/delibird request ${requestName}\` when ready.`;
+  return `Armed ${config.participantId} · Session ${scriptId} · ${condition} · ${config.scenarioId} · ${config.studyRoom}. Ask them to enter \`/delibird request ${requestName}\` when ready. You'll get a private DM when Delibird arrives for the handoff.`;
 }
 
 export function readSlackModeratorIds(env) {
@@ -46,7 +47,8 @@ export function readSlackModeratorIds(env) {
   return moderatorIds;
 }
 
-export function createRequestHandler({store, trialIds, teamId, mapOrigin, moderatorIds = new Set()}) {
+export function createRequestHandler({store, trialIds, teamId, mapOrigin, moderatorIds = new Set(),
+  handoffModerators = new Map()}) {
   return async ({command, ack, respond}) => {
     await ack();
     const reply = text => respond({response_type: 'ephemeral', text});
@@ -55,7 +57,7 @@ export function createRequestHandler({store, trialIds, teamId, mapOrigin, modera
       if (command.team_id !== teamId || !moderatorIds.has(command.user_id)) {
         return reply('Trial assignment is available to study moderators.');
       }
-      return reply(assignTrial(store, trialIds, commandText.replace(/^arm\s*/i, '')));
+      return reply(assignTrial(store, trialIds, handoffModerators, command.user_id, commandText.replace(/^arm\s*/i, '')));
     }
     const trialId = trialIds.get(command.user_id);
     if (command.team_id !== teamId || !trialId) {
@@ -107,6 +109,7 @@ export async function connectSlack({store, mapOrigin, env = process.env}) {
   if (missing.length) throw new Error('Missing ' + missing.join(', '));
   const moderatorIds = readSlackModeratorIds(env);
   const trialIds = armSlackTrials(store, env);
+  const handoffModerators = new Map();
   let App;
   try {
     ({App} = (await import('@slack/bolt')).default);
@@ -115,7 +118,7 @@ export async function connectSlack({store, mapOrigin, env = process.env}) {
   }
   const app = new App({token: env.SLACK_BOT_TOKEN, appToken: env.SLACK_APP_TOKEN, socketMode: true});
   app.command('/delibird', createRequestHandler({
-    store, trialIds, mapOrigin, teamId: env.SLACK_TEAM_ID, moderatorIds
+    store, trialIds, mapOrigin, teamId: env.SLACK_TEAM_ID, moderatorIds, handoffModerators
   }));
   try {
     await app.start();
@@ -123,6 +126,6 @@ export async function connectSlack({store, mapOrigin, env = process.env}) {
     await app.stop().catch(() => {});
     throw new Error('Slack Socket Mode startup failed. Check the app installation, tokens, and network.');
   }
-  const notify = createSlackNotifier({store, trialIds, mapOrigin, client: app.client});
+  const notify = createSlackNotifier({store, trialIds, handoffModerators, mapOrigin, client: app.client});
   setInterval(notify, 1000).unref();
 }

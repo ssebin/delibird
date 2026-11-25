@@ -58,6 +58,8 @@ For a local shared-clock trial, follow the [trial smoke test](docs/slack-integra
 
 Request the assigned item in Slack with `/delibird request snack sample` (Session A) or `/delibird request confidential document` (Session B). The optional [Slack test setup](docs/slack-integration.md#connect-a-slack-test-workspace) uses the shared trial clock. The local Slack round trip was verified. Follow the [teammate hosting setup](docs/slack-integration.md#host-the-teammate-preview-on-render) for remote testing. Set `SLACK_MODERATOR_USER_IDS` to the comma-separated Slack member IDs of everyone who will assign trials. Use the [moderator Slack command](docs/slack-integration.md#assign-a-new-trial-from-slack) to change the session or interface between runs. Set `DELIBIRD_STUDY_ROOM` to `D206` for Wednesday or `D205` for Friday; it defaults to D206. Enable [automatic Slack DMs](docs/slack-integration.md#enable-automatic-slack-dms) for changes to the ETA and for arrival.
 
+The moderator who uses `/delibird arm` receives a private **Ready for handoff** Slack DM when Delibird reaches the study room. The person waiting outside should arm the trial from their own account and enter when the cue arrives.
+
 ## Checks and limits
 
 ```sh

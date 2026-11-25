@@ -66,8 +66,10 @@ test('configured moderators can arm the next session for an approved participant
   const store = createTrialStore(() => now, () => startedAtMs + now);
   const trialIds = armSlackTrials(store, {SLACK_TEST_USER_IDS:'U01'});
   const originalId = trialIds.get('U01');
+  const handoffModerators = new Map();
   const handle = createRequestHandler({
     store, trialIds, teamId:'T01', mapOrigin:'https://delibird.example',
+    handoffModerators,
     moderatorIds: readSlackModeratorIds({SLACK_MODERATOR_USER_IDS:'U99, W98, U99'})
   });
   async function send(user, text, team = 'T01') {
@@ -101,6 +103,25 @@ test('configured moderators can arm the next session for an approved participant
   assert.match(await send('U01','request snack sample'), /request confidential document/);
   assert.match(await send('U01','request confidential document'), new RegExp(nextId));
   assert.ok(store.read(originalId).snapshot.completed.includes('you'));
+
+  const posted = [];
+  const notify = createSlackNotifier({
+    store, trialIds, handoffModerators, mapOrigin: 'https://delibird.example', now: () => now,
+    client: {
+      conversations: {open: async ({users}) => ({channel: {id: users}})},
+      chat: {postMessage: async payload => posted.push(payload)}
+    }
+  });
+  now += 181000;
+  await notify();
+  assert.deepEqual(posted.map(message => message.channel), ['U01']);
+  now += 720000;
+  await Promise.all([notify(), notify()]);
+  const handoffMessages = posted.filter(message => message.channel !== 'U01');
+  assert.deepEqual(handoffMessages.map(message => message.channel), ['U99']);
+  assert.match(handoffMessages[0].text, /Ready for handoff · P01 · D205.*confidential document/);
+  assert.doesNotMatch(handoffMessages[0].text, /https:|baseline|efficiency/);
+  assert.deepEqual(store.read(nextId).notifications.map(({kind}) => kind), ['eta_update', 'arrival']);
 });
 
 test('Slack moderator configuration supports the legacy ID and validates the new list', () => {
