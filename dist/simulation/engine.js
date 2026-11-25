@@ -13,8 +13,22 @@ export class DeliverySimulation {
     this.state={sessionId,scenarioId,scriptId,studyRoom,time:0,revision:0,queue:[...this.scenario.initialQueue],completed:[],activeOrderId:null,robot:{...LOCATIONS.home.position,heading:'down',mode:'moving'},path:[],pathIndex:1,handoffRemaining:0,awaitingConfirmation:false,change:null,eventApplied:false,finished:false};
     this.events=[];this.lastLocation='home';this.nextRequestIndex=0;
     this.followUpRequests=scenarioId==='urgency'?[...FOLLOW_UP_REQUESTS,{orderId:'ivy',at:105}]:FOLLOW_UP_REQUESTS;
+    this.travelSpeeds={};
+    this.urgencyTiming=scenarioId==='urgency'?SESSION_SCRIPTS[scriptId].urgencyTiming:null;
+    this.pixelsPerSecond=this.urgencyTiming?.pixelsPerSecond??SIMULATION_CONFIG.pixelsPerSecond;
     this.emit('session_started',{scenarioId,scriptId});
     this.beginNext();
+    if(this.urgencyTiming)this.setTravelForEta('sam',this.urgencyTiming.initialEta);
+  }
+  travelSpeed(id) {
+    return this.travelSpeeds[id]??this.pixelsPerSecond;
+  }
+  setTravelForEta(id,eta) {
+    const previous=this.state.queue[this.state.queue.indexOf(id)-1];
+    const distance=pathLength(deliveryRoute(previous,id,this.studyRoom));
+    const extraSeconds=Math.max(0,eta-this.forecast().you);
+    // Pace this pending trip to absorb the extra wait while it is on the move.
+    this.travelSpeeds[id]=distance/(distance/this.travelSpeed(id)+extraSeconds);
   }
   emit(type,payload={}) {
     const s=this.state;
@@ -52,13 +66,13 @@ export class DeliverySimulation {
     const s=this.state,result={};
     let time=s.time,from=s.activeOrderId;
     if(!from)return result;
-    if(['moving','collecting'].includes(s.robot.mode))time+=pathLength(this.remainingPath())/SIMULATION_CONFIG.pixelsPerSecond;
+    if(['moving','collecting'].includes(s.robot.mode))time+=pathLength(this.remainingPath())/this.travelSpeed(from);
     if(!s.itemCollected)time+=s.robot.mode==='collecting'?s.collectionRemaining:SIMULATION_CONFIG.collectionSeconds;
     result[from]=time;
     if(s.awaitingConfirmation)return result;
     time+=s.robot.mode==='handoff'?s.handoffRemaining:SIMULATION_CONFIG.handoffSeconds;
     for(const id of s.queue.slice(1)){
-      time+=pathLength(deliveryRoute(from,id,this.studyRoom))/SIMULATION_CONFIG.pixelsPerSecond+SIMULATION_CONFIG.collectionSeconds;
+      time+=pathLength(deliveryRoute(from,id,this.studyRoom))/this.travelSpeed(id)+SIMULATION_CONFIG.collectionSeconds;
       result[id]=time;time+=SIMULATION_CONFIG.handoffSeconds;from=id;
     }
     return result;
@@ -74,17 +88,20 @@ export class DeliverySimulation {
     const s=this.state;
     if(this.eventIndex>=this.priorityEvents.length||s.finished||s.completed.includes('you')||s.activeOrderId==='you')return false;
     const incident=this.priorityEvents[this.eventIndex];
+    if(this.urgencyTiming&&s.time<incident.at-EPS)return false;
     const optimizing=incident.id==='efficiency';
     if(optimizing&&this.nextRequestIndex<this.followUpRequests.length)return false;
     // Compare the proposed route with serving the new request at the back.
     const beforeQueue=optimizing?[...s.queue,'ivy']:[...s.queue];
     const previousEta=this.forecast().you;
-    const desired=incident.reorderedQueue.filter(id=>id==='alex'||beforeQueue.includes(id));
+    const desired=incident.orderId?[incident.orderId,...beforeQueue.slice(1)]:
+      incident.reorderedQueue.filter(id=>id==='alex'||beforeQueue.includes(id));
     const afterQueue=[s.activeOrderId,...desired.filter(id=>id!==s.activeOrderId)];
     const beforeDistance=routeLengthForQueue(s.activeOrderId,beforeQueue.slice(1),this.studyRoom);
     const afterDistance=routeLengthForQueue(s.activeOrderId,afterQueue.slice(1),this.studyRoom);
     if(optimizing&&afterDistance>=beforeDistance)return false;
     s.queue=afterQueue;
+    if(incident.orderId)this.setTravelForEta(incident.orderId,incident.eta);
     if(optimizing)this.emit('request_queued',{orderId:'ivy'});
     const newEta=this.forecast().you;
     this.eventIndex++;s.eventApplied=this.eventIndex>=this.priorityEvents.length;
@@ -103,6 +120,12 @@ export class DeliverySimulation {
       if(next&&s.time>=next.at-EPS){
         if(!this.applyPriorityEvent()){this.eventIndex++;s.eventApplied=this.eventIndex>=this.priorityEvents.length;}
         continue;
+      }
+      if(s.robot.mode==='moving'&&!s.path[s.pathIndex]){
+        s.robot.mode='handoff';
+        s.awaitingConfirmation=s.activeOrderId==='you';
+        s.handoffRemaining=s.awaitingConfirmation?0:SIMULATION_CONFIG.handoffSeconds;
+        this.emit('delivery_arrived',{orderId:s.activeOrderId});continue;
       }
       if(remaining<=EPS)break;
       const nextRequestAt=this.followUpRequests[this.nextRequestIndex]?.at??Infinity;
@@ -125,19 +148,14 @@ export class DeliverySimulation {
         continue;
       }
       const target=s.path[s.pathIndex];
-      if(!target){
-        s.robot.mode='handoff';
-        s.awaitingConfirmation=s.activeOrderId==='you';
-        s.handoffRemaining=s.awaitingConfirmation?0:SIMULATION_CONFIG.handoffSeconds;
-        this.emit('delivery_arrived',{orderId:s.activeOrderId});continue;
-      }
       const dx=target.x-s.robot.x,dy=target.y-s.robot.y,distance=Math.hypot(dx,dy);
       if(distance<=EPS){s.robot.x=target.x;s.robot.y=target.y;s.pathIndex++;continue;}
       s.robot.heading=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
-      const step=Math.min(remaining,distance/SIMULATION_CONFIG.pixelsPerSecond,untilEvent);
-      const fraction=step*SIMULATION_CONFIG.pixelsPerSecond/distance;
+      const speed=this.travelSpeed(s.activeOrderId);
+      const step=Math.min(remaining,distance/speed,untilEvent);
+      const fraction=step*speed/distance;
       s.robot.x+=dx*fraction;s.robot.y+=dy*fraction;s.time+=step;remaining-=step;
-      if(distance-step*SIMULATION_CONFIG.pixelsPerSecond<=EPS){s.robot.x=target.x;s.robot.y=target.y;s.pathIndex++;
+      if(distance-step*speed<=EPS){s.robot.x=target.x;s.robot.y=target.y;s.pathIndex++;
         const pickup=LOCATIONS[PICKUPS[s.activeOrderId]];
         if(!s.itemCollected&&target.x===pickup.position.x&&target.y===pickup.position.y){s.robot.mode='collecting';s.collectionRemaining=SIMULATION_CONFIG.collectionSeconds;this.emit('collection_started',{orderId:s.activeOrderId,pickupId:pickup.id});}
       }
@@ -145,7 +163,7 @@ export class DeliverySimulation {
     return this.getSnapshot();
   }
   getSnapshot() {
-    return {...clone(this.state),incidentCount:this.eventIndex,canTriggerIncident:this.scenario.id!=='efficiency'||this.nextRequestIndex===this.followUpRequests.length,nextIncidentAt:this.priorityEvents[this.eventIndex]?.at??null,forecast:this.forecast(),remainingPath:this.remainingPath(),scenario:clone(this.scenario)};
+    return {...clone(this.state),incidentCount:this.eventIndex,canTriggerIncident:!this.urgencyTiming&&(this.scenario.id!=='efficiency'||this.nextRequestIndex===this.followUpRequests.length),nextIncidentAt:this.priorityEvents[this.eventIndex]?.at??null,forecast:this.forecast(),remainingPath:this.remainingPath(),scenario:clone(this.scenario)};
   }
   drainEvents(){const events=this.events;this.events=[];return events;}
 }

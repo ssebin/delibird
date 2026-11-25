@@ -33,7 +33,8 @@ function assignTrial(store, trialIds, handoffModerators, moderatorId, argumentsT
   if (previous.snapshot || !sameAssignment) trialIds.set(memberId, store.arm(config));
   handoffModerators.set(memberId, {trialId: trialIds.get(memberId), moderatorId});
   const {requestName} = SESSION_SCRIPTS[scriptId];
-  return `Armed ${config.participantId} · Session ${scriptId} · ${condition} · ${config.scenarioId} · ${config.studyRoom}. Ask them to enter \`/delibird request ${requestName}\` when ready. You'll get a private DM when Delibird arrives for the handoff.`;
+  const advanceCue = scriptId === 'A' && config.scenarioId === 'urgency' ? ' and about one minute beforehand' : '';
+  return `Armed ${config.participantId} · Session ${scriptId} · ${condition} · ${config.scenarioId} · ${config.studyRoom}. Ask them to enter \`/delibird request ${requestName}\` when ready. You'll get a private DM when Delibird arrives for the handoff${advanceCue}.`;
 }
 
 export function readSlackModeratorIds(env) {
@@ -78,7 +79,9 @@ export function createRequestHandler({store, trialIds, teamId, mapOrigin, modera
       ? `Your ${item} was delivered at ${clockLabel(delivered.simulationSeconds, {startedAtMs: config.startedAtMs})} KST.`
       : snapshot.awaitingConfirmation
         ? `Delibird is at ${config.studyRoom} with your ${item}. Confirm pickup on the map.`
-        : `Estimated arrival: ${clockLabel(snapshot.forecast.you, {ceil: true, startedAtMs: config.startedAtMs})} KST.`;
+        : config.scriptId === 'A' && config.scenarioId === 'urgency' && snapshot.incidentCount > 0
+          ? 'Check the live map for the updated arrival time.'
+          : `Estimated arrival: ${clockLabel(snapshot.forecast.you, {ceil: true, startedAtMs: config.startedAtMs})} KST.`;
     const mapUrl = new URL('/', mapOrigin);
     mapUrl.searchParams.set('trial', trialId);
     const confirmation = previous.snapshot ? `Your ${item} request is already registered.` : `Your ${item} request to ${config.studyRoom} is confirmed.`;

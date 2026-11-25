@@ -16,18 +16,18 @@ test('armed trials wait for start and repeated starts preserve the clock and eve
   const first = store.read(id);
   assert.equal(first.snapshot.time, 0);
 
-  now += 301000;
+  now += 421000;
   store.start(id);
   const next = store.read(id, first.snapshot.revision);
   assert.equal(next.config.startedAtMs, 123456789);
-  assert.ok(Math.abs(next.snapshot.time - 301) < 1e-8);
+  assert.ok(Math.abs(next.snapshot.time - 421) < 1e-8);
   assert.equal(next.snapshot.studyRoom, 'D205');
   assert.equal(next.events.filter(event => event.type === 'queue_reordered').length, 1);
   assert.deepEqual(store.read(id).snapshot, next.snapshot);
   assert.deepEqual(store.read(id, next.snapshot.revision).events, []);
   assert.equal(store.read(other).snapshot, null);
 
-  now += 700000;
+  now += 1100000;
   const late = store.read(id);
   assert.ok(late.snapshot.awaitingConfirmation);
   assert.ok(!late.snapshot.completed.includes('you'));
@@ -130,7 +130,7 @@ test('shared trial stream pushes redacted snapshots and resumes at the last even
   const received = new Promise(resolve => { streamed = resolve; });
   res.write = chunk => {
     messages.push(JSON.parse(chunk.split('\n')[1].slice('data: '.length)));
-    if (messages.length === 1) now = 301000;
+    if (messages.length === 1) now = 421000;
     else streamed();
     return true;
   };

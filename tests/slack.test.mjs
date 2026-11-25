@@ -47,6 +47,11 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
   assert.ok(repeat.includes(clockLabel(store.read(trialId).snapshot.forecast.you, {ceil: true, startedAtMs})));
   assert.ok(Math.abs(store.read(trialId).snapshot.time - 301) < 1e-8);
 
+  now = 421000;
+  const delayed = await request();
+  assert.match(delayed, /Check the live map for the updated arrival time/);
+  assert.doesNotMatch(delayed, /KST/);
+
   const secondId = trialIds.get('U03');
   assert.equal(store.read(secondId).snapshot, null);
   assert.ok((await request({user_id: 'U03'})).includes(secondId));
@@ -55,7 +60,7 @@ test('Slack acknowledges first, restricts access, and returns the shared trial U
 
   assert.match(await request({user_id:'U04',text:'request confidential document'}), /confidential document request/);
   assert.ok(store.read(documentId).snapshot);
-  now = 900000;
+  now = 1501000;
   assert.match(await request(), /Confirm pickup on the map/);
   assert.ok(store.confirmHandoff(trialId));
   assert.match(await request(), /was delivered at/);
@@ -92,7 +97,7 @@ test('configured moderators can arm the next session for an approved participant
   assert.match(await send('W98','arm U01 B baseline'), /running trial/);
   assert.equal(trialIds.get('U01'),originalId);
 
-  now = 900000;
+  now = 1501000;
   assert.ok(store.confirmHandoff(originalId));
   assert.match(await send('U99','arm <@U01> B baseline efficiency D205'), /Session B · baseline · efficiency · D205/);
   const nextId = trialIds.get('U01');
@@ -172,15 +177,15 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   assert.deepEqual(opened, []);
   store.start(baseline);
   store.start(enhanced);
-  now = 301000;
+  now = 421000;
   await Promise.all([notify(), notify()]);
   assert.equal(errors.length, 1);
   assert.equal(posted.length, 1);
   assert.equal(store.read(enhanced).notifications.length, 0);
   assert.deepEqual(store.read(baseline).notifications.map(({kind,acceptedAt,elapsedSeconds})=>({kind,acceptedAt,elapsedSeconds})),
-    [{kind:'eta_update',acceptedAt:new Date(startedAtMs+now).toISOString(),elapsedSeconds:301}]);
+    [{kind:'eta_update',acceptedAt:new Date(startedAtMs+now).toISOString(),elapsedSeconds:421}]);
   assert.doesNotMatch(posted[0].text, /meeting|coffee|current delivery/);
-  assert.match(posted[0].text, /changed to 00:08 KST/);
+  assert.match(posted[0].text, /Your snack delivery is delayed/);
   assert.ok(posted[0].text.includes(baseline));
 
   now += 10000;
@@ -190,29 +195,78 @@ test('Slack DMs follow server events, preserve condition, and retry without repl
   assert.match(posted[1].text, /confidential document/);
   assert.ok(posted[1].text.includes(enhanced));
 
-  now = 900000;
+  now = 961000;
+  await notify();
+  const snackUpdates = posted.filter(message => message.channel === 'DU01');
+  assert.equal(snackUpdates.length, 2);
+  assert.match(snackUpdates[1].text, /Your snack delivery is delayed/);
+
+  now = 1501000;
   await notify();
   await notify();
   assert.deepEqual(opened, ['U01', 'U02']);
   for(const id of [baseline,enhanced]){
-    assert.deepEqual(store.read(id).notifications.map(entry=>entry.kind), ['eta_update','arrival']);
+    assert.deepEqual(store.read(id).notifications.map(entry=>entry.kind), id===baseline?['eta_update','eta_update','arrival']:['eta_update','arrival']);
   }
   for (const channel of ['DU01', 'DU02']) {
     const messages = posted.filter(message => message.channel === channel);
-    assert.equal(messages.length, 2);
-    assert.match(messages[0].text, /estimated arrival has changed/);
-    assert.match(messages[1].text, /has arrived outside D206/);
-    assert.match(messages[1].text, /Confirm pickup on the map/);
-    assert.ok(messages.every(message => message.text.includes(channel === 'DU01' ? 'snack sample' : 'confidential document')));
+    assert.equal(messages.length, channel==='DU01'?3:2);
+    assert.match(messages[0].text, channel==='DU01'? /snack delivery is delayed/ : /estimated arrival has changed/);
+    assert.match(messages.at(-1).text, /has arrived outside D206/);
+    assert.match(messages.at(-1).text, /Confirm pickup on the map/);
+    assert.ok(messages.at(-1).text.includes(channel === 'DU01' ? 'snack sample' : 'confidential document'));
   }
   const next=store.arm({...config,scriptId:'B',condition:'baseline'});
   trialIds.set('U01',next);
   store.start(next);
   now+=181000;
   await notify();
-  assert.equal(posted.length,5);
+  assert.equal(posted.length,6);
   assert.equal(posted.at(-1).channel,'DU01');
   assert.ok(posted.at(-1).text.includes(next));
   assert.deepEqual(opened,['U01','U02']);
 
+});
+
+
+test('snack delay DMs match across conditions and the arming moderator gets one advance cue and one arrival cue', async () => {
+  let now = 0;
+  const store = createTrialStore(() => now, () => startedAtMs + now);
+  const config = {scenarioId:'urgency', scriptId:'A', studyRoom:'D205'};
+  const baseline = store.arm({...config, condition:'baseline', participantId:'P01'});
+  const enhanced = store.arm({...config, condition:'enhanced', participantId:'P02'});
+  const messages = [];
+  const notify = createSlackNotifier({
+    store, trialIds: new Map([['U01',baseline],['U02',enhanced]]),
+    handoffModerators: new Map([['U02',{trialId:enhanced,moderatorId:'U99'}]]),
+    now: () => now, mapOrigin:'https://delibird.example',
+    client: {
+      conversations: {open: async ({users}) => ({channel:{id:users}})},
+      chat: {postMessage: async payload => messages.push(payload)}
+    }
+  });
+  store.start(baseline);
+  store.start(enhanced);
+  for(const time of [420000,960000,1439999]){
+    now = time;
+    await notify();
+  }
+  assert.equal(messages.length,4);
+  for (const {text} of messages) {
+    assert.equal(text.split(' <')[0],
+      'Your snack delivery is delayed. Check the live map for the updated arrival time.');
+    assert.match(text, /Open live map/);
+  }
+  now = 1440000;
+  await Promise.all([notify(),notify()]);
+  await notify();
+  assert.equal(messages.length,5);
+  assert.equal(messages.at(-1).channel,'U99');
+  assert.match(messages.at(-1).text, /Snack handoff soon · P02 · D205.*within one minute/);
+  now = 1500000;
+  await notify();
+  await notify();
+  const moderator = messages.filter(({channel}) => channel==='U99');
+  assert.equal(moderator.length,2);
+  assert.match(moderator[1].text, /Ready for handoff · P02 · D205/);
 });

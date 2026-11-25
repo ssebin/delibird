@@ -21,7 +21,17 @@ export const FOLLOW_UP_REQUESTS = Object.freeze([
 ]);
 // Both items are staged at the D202 pickup counter.
 export const SESSION_SCRIPTS=Object.freeze({
-  A:{id:'A',incidentAt:300,item:'Snack sample',requestName:'snack sample'},
+  A:{
+    id:'A',incidentAt:300,item:'Snack sample',requestName:'snack sample',
+    urgencyTiming:{
+      initialEta:840,
+      pixelsPerSecond:10,
+      delays:[
+        {at:420,orderId:'alex',eta:1200},
+        {at:960,orderId:'erin',eta:1500,summary:'Erin needs a presentation adapter for a talk starting soon. Their request goes next; the current delivery continues.'}
+      ]
+    }
+  },
   B:{
     id:'B',incidentAt:180,item:'Confidential risk briefing',requestName:'confidential document',
     urgentRecipient:{name:'Robin',shortName:'Robin',item:'Boxed coffee order',pickupLabel:'Pickup point · A219'},
@@ -37,6 +47,9 @@ export function priorityEvents(scenarioId,scriptId='A') {
   const scenario=SCENARIOS[scenarioId];
   const script=SESSION_SCRIPTS[scriptId];
   const summary=scenarioId==='urgency'?script.urgencySummary??scenario.summary:scenario.summary;
+  if(scenarioId==='urgency'&&script.urgencyTiming){
+    return script.urgencyTiming.delays.map(delay=>({...scenario,summary,...delay}));
+  }
   return [{...scenario,at:script.incidentAt,summary}];
 }
 export const SIMULATION_CONFIG = Object.freeze({pixelsPerSecond:20,handoffSeconds:24,collectionSeconds:8,baseClockMinutes:11*60+30,secondsPerRealSecond:0.75});

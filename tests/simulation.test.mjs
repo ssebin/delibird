@@ -3,12 +3,27 @@ import assert from 'node:assert/strict';
 import {DeliverySimulation} from '../dist/simulation/engine.js';
 import {HALLS,ROOMS,STUDY_ROOMS} from '../dist/simulation/floor.js';
 import {LOCATIONS,routeBetween,pathLength,deliveryRoute} from '../dist/simulation/scenarios.js';
-test('urgent request keeps the active delivery and pushes the user back once',()=>{
-  const sim=new DeliverySimulation();sim.advance(301);
-  const s=sim.getSnapshot();
-  assert.deepEqual(s.queue,['sam','alex','you','leo','noah','ivy']);assert.equal(s.activeOrderId,'sam');
-  assert.equal(s.change.previousPosition,2);assert.equal(s.change.newPosition,3);
-  assert.ok(s.change.newEta>s.change.previousEta);assert.equal(s.incidentCount,1);
+test('urgent request keeps the active delivery and pushes the user back twice on the snack schedule',()=>{
+  for(const studyRoom of STUDY_ROOMS){
+    const trial=new DeliverySimulation({studyRoom});
+    const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7);
+    near(trial.getSnapshot().forecast.you,840);
+    for(const [at,active,urgent,eta] of [[420,'nina','alex',1200],[960,'sam','erin',1500]]){
+      const before=trial.advance(at-trial.state.time-1);
+      assert.equal(before.activeOrderId,active);
+      const changed=trial.advance(1);
+      assert.equal(changed.activeOrderId,active);
+      assert.deepEqual(changed.queue,[active,urgent,...before.queue.slice(1)]);
+      near(changed.change.at,at);
+      near(changed.change.previousEta,before.forecast.you);
+      near(changed.forecast.you,eta);
+    }
+    assert.equal(trial.advance(1499-trial.state.time).awaitingConfirmation,false);
+    assert.equal(trial.advance(1).awaitingConfirmation,true);
+    const events=trial.drainEvents();
+    assert.equal(events.filter(event=>event.type==='queue_reordered').length,2);
+    near(events.find(event=>event.type==='delivery_arrived'&&event.orderId==='you').simulationSeconds,1500);
+  }
 });
 test('efficiency scenario reduces total travel and records the individual wait cost',()=>{
   const sim=new DeliverySimulation({scenarioId:'efficiency'});sim.advance(301);
@@ -16,8 +31,8 @@ test('efficiency scenario reduces total travel and records the individual wait c
   assert.ok(s.change.travelSavedPixels>0);assert.ok(s.change.additionalSeconds>0);
 });
 test('different frame sizes produce the same state and event sequence',()=>{
-  const a=new DeliverySimulation(),b=new DeliverySimulation();a.advance(400);
-  for(let i=0;i<4000;i++)b.advance(.1);
+  const a=new DeliverySimulation(),b=new DeliverySimulation();a.advance(1501);
+  for(let i=0;i<15010;i++)b.advance(.1);
   const x=a.getSnapshot(),y=b.getSnapshot();
   assert.deepEqual(x.queue,y.queue);assert.deepEqual(x.completed,y.completed);
   assert.ok(Math.abs(x.robot.x-y.robot.x)<1e-5);assert.ok(Math.abs(x.robot.y-y.robot.y)<1e-5);
@@ -27,7 +42,7 @@ test('both scenarios complete every request exactly once',()=>{
   for(const scenarioId of ['urgency','efficiency']){
     const sim=new DeliverySimulation({scenarioId});
     assert.equal(sim.confirmHandoff(),false);
-    const arrival=sim.advance(1000);
+    const arrival=sim.advance(1600);
     assert.equal(arrival.awaitingConfirmation,true);
     assert.equal(arrival.activeOrderId,'you');
     assert.ok(!arrival.completed.includes('you'));
@@ -52,23 +67,26 @@ test('invalid clocks and unknown scenarios are rejected',()=>{
   const sim=new DeliverySimulation();for(const t of [-1,NaN,Infinity])assert.throws(()=>sim.advance(t));
 });
 
-test('each session has one genuine delay without interrupting the current delivery',()=>{
+test('scripted changes preserve the current delivery and collect each request before arrival',()=>{
   for(const studyRoom of STUDY_ROOMS)for(const scenarioId of ['urgency','efficiency'])for(const scriptId of ['A','B']){
     const sim=new DeliverySimulation({scenarioId,scriptId,studyRoom});
     const initial=sim.getSnapshot();
     const initialPosition=initial.robot;
     assert.deepEqual(initial.queue,['maya','nina','sam','you']);
+    const snackUrgency=scriptId==='A'&&scenarioId==='urgency';
+    const firstPickup=snackUrgency?80:40;
     const lateOpen=sim.advance(39);
     assert.equal(lateOpen.robot.mode,'moving');
     assert.equal(lateOpen.activeOrderId,'maya');
     assert.notDeepEqual(lateOpen.robot,initialPosition);
-    assert.equal(sim.advance(1).robot.mode,'collecting');
+    if(!snackUrgency)assert.equal(sim.advance(1).robot.mode,'collecting');
     for(const [time,behind] of [[45,['leo']],[75,['leo','noah']]]){
       const snapshot=sim.advance(time-sim.state.time);
       assert.deepEqual(snapshot.queue.slice(snapshot.queue.indexOf('you')+1),behind);
       assert.ok(Math.abs(snapshot.forecast.you-initial.forecast.you)<1e-7);
     }
-    const at=scriptId==='A'?300:180;
+    if(snackUrgency)assert.equal(sim.advance(firstPickup-sim.state.time).robot.mode,'collecting');
+    const at=snackUrgency?420:scriptId==='A'?300:180;
     sim.advance(at-sim.state.time-.01);const active=sim.state.activeOrderId;
     assert.equal(sim.state.change,null);
     assert.equal(sim.state.queue.includes('ivy'),scenarioId==='urgency');
@@ -84,14 +102,16 @@ test('each session has one genuine delay without interrupting the current delive
     }else assert.ok(sim.state.queue.indexOf('ivy')>sim.state.queue.indexOf('you'));
     if(scenarioId==='urgency')assert.match(sim.state.change.summary,scriptId==='A'?/meeting starting soon/:/Robin needs a boxed coffee order/);
     assert.equal(sim.state.change.at,at);
-    assert.equal(sim.getSnapshot().incidentCount,1);assert.equal(sim.applyPriorityEvent(),false);
-    sim.advance(1200);assert.ok(sim.confirmHandoff());
+    assert.equal(sim.getSnapshot().incidentCount,1);if(!snackUrgency)assert.equal(sim.applyPriorityEvent(),false);
+    sim.advance(1501);assert.ok(sim.confirmHandoff());
     sim.advance(1200);assert.ok(sim.state.finished);
-    const events=sim.drainEvents();assert.equal(events.filter(e=>e.type==='queue_reordered').length,1);
+    const events=sim.drainEvents();assert.equal(events.filter(e=>e.type==='queue_reordered').length,snackUrgency?2:1);
     for(const id of sim.state.completed){
       const pickup=events.findIndex(e=>e.type==='item_collected'&&e.orderId===id);
       const arrival=events.findIndex(e=>e.type==='delivery_arrived'&&e.orderId===id);
       assert.ok(pickup>=0&&pickup<arrival,`${id} collected before arrival`);
+      const collection=events.find(e=>e.type==='collection_started'&&e.orderId===id);
+      assert.ok(Math.abs(events[pickup].simulationSeconds-collection.simulationSeconds-8)<1e-7);
     }
   }
 });

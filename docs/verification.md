@@ -2,7 +2,7 @@
 
 ## Current automated results
 
-`npm test`: ten tests pass. `npm run check`: JavaScript syntax and local asset references pass.
+`npm test`: 18 tests pass. `npm run check`: JavaScript syntax and local asset references pass.
 
 Coverage includes active-delivery protection; genuine ETA increases at the scripted change in A/B and urgency/optimization; strictly reduced remaining route length at each script’s optimization change; collection events before delivery arrival for every request; deterministic states/events across frame sizes; complete unique delivery sequences; orthogonal destination routes; invalid clock/scenario input; and sampled route-center checks against declared furniture/wall rectangles. These checks do not validate robot footprint clearance or visual layering.
 
@@ -19,8 +19,8 @@ In this editing session `npm start` was attempted but the environment rejected t
 3. Run each scenario through the scripted change. Verify collection pauses at the named source, delivery/handoff at the recipient, natural progression, and useful terse queue/reason copy. Verify pause/replay through the header gear → Study options and all delivered states. Confirm each sequence row shows the item, source, destination, and estimated arrival; the waiting count excludes the active delivery.
 4. Toggle baseline/enhanced at the same simulation time. Check that baseline shows the live robot and ETA, then changes its generic status to delivering once the participant’s item is collected. Queue, route marks, coworker labels, pickup details, and reasons appear only in enhanced. Map geometry, seated sprites, movement, ETA, and neutral ETA notice should match.
 5. Test zoom, fit, keyboard/drag pan, Find my desk, and hide/restore delivery panel. Confirm labels stay aligned, focus indicators remain visible, and reduced-motion preferences freeze decorative animation without altering delivery timing.
-6. Open A/B study URLs. Confirm researcher controls are hidden and one elapsed real second advances one simulation second. A/B should each produce one queue-change event; reload restarts, so do not reload during a trial.
-7. Export logs: check scriptId, participant/session code, one queue-change event, collection events, visibility actions, and baseline/enhanced condition. Logs are not gaze. Screen recording is not implemented.
+6. Open A/B study URLs. Confirm researcher controls are hidden and one elapsed real second advances one simulation second. Session A urgency should produce two queue-change events. Session A efficiency and Session B should each produce one; reload restarts, so do not reload during a trial.
+7. Export logs: check scriptId, participant/session code, the expected queue-change events, collection events, visibility actions, and baseline/enhanced condition. Logs are not gaze. Screen recording is not implemented.
 8. Repeat on a WebGL-capable browser and with Canvas fallback. Review startup, performance, and task handoff on the actual study devices.
 
 Slack, physical localization, task administration, and questionnaires remain outside the current prototype. Review the study protocol before recruiting participants.
@@ -65,7 +65,7 @@ The geometry test samples both room configurations through corridor routes and c
 
 ## Shared map motion
 
-Shared links blend consecutive nearby positions along straight segments. Turns, stops, and reconnects draw the latest authoritative position. The simulation speed is 20 map pixels per second in both conditions. Automated coverage checks interpolation boundaries and updated ETA behavior. Browser verification of the updated motion remains pending.
+Shared links blend consecutive nearby positions along straight segments. Turns, stops, and reconnects draw the latest authoritative position. The simulation speed at the time of this check was 20 map pixels per second in both conditions. Automated coverage checks interpolation boundaries and updated ETA behavior. Browser verification of the updated motion remains pending.
 
 
 ## Participant handoff and Slack item commands
@@ -100,3 +100,15 @@ The staggered queue checks confirm the participant starts last and that each new
 For the revised Efficiency trigger, headless Chrome verified that Claire is absent before 3:00 in Session B and first appears ahead of the participant alongside the ETA update. Engine tests cover the same arrival-triggered route check at both session times and verify that the active delivery continues.
 
 Claire’s move to A203 was checked in both sessions, both incident types, and both study rooms. The route tests verify corridor clearance and confirm the Efficiency reorder saves 247 map pixels while preserving the relative order of all other requests. Headless Chrome verified the A203 queue entry and A201-to-A203 explanation.
+
+
+## Two-delay snack pilot
+
+Engine tests verify the 14:00 initial ETA, changes to 20:00 and 25:00 at 7:00 and 16:00, and arrival at 25:00 in D205 and D206. The active delivery continues through both changes. Slack tests with a stubbed API verify two ETA updates and one arrival for the snack trial.
+
+Headless Chrome verified both map conditions in D205 using an accelerated study clock, baseline at 390 × 844 and enhanced at 1280 × 800. Both displayed the two revised ETAs and supported pickup confirmation. The enhanced map displayed Alex’s and Erin’s explanations. Hosted Slack and a real-time rehearsal are pending.
+
+
+## Snack travel and moderator advance cue
+
+Engine tests cover unchanged snack ETAs with slower travel and eight-second pickups. Stubbed Slack tests cover identical delay text in both conditions, a private heads-up for the arming moderator at 24:00, and one arrival cue at 25:00. Headless Chrome verified both revised ETAs and pickup confirmation in D205 in both conditions with an accelerated clock. Hosted Slack still needs rehearsal.
