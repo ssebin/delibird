@@ -117,7 +117,7 @@ function render(s){
   const item=itemName('you');
   $$('[data-study-item]').forEach(el=>el.textContent=item);
   const yourEta=s.forecast.you;
-  $('[data-clock]').textContent=clock(s.time);
+  if(!studyMode)$('[data-clock]').textContent=clock(s.time);
   $('[data-eta-label]').textContent=delivered?'Delivered at':atDesk?`Delibird is at ${studyRoom}`:'Estimated arrival';
   $('[data-eta]').textContent=delivered?clock(deliveredAt??s.time):atDesk?'Here now':clock(yourEta,{ceil:true});
   const place=s.queue.indexOf('you')+1;
@@ -173,7 +173,14 @@ function setZoom(value){
 
 $$('[data-robot-image]').forEach(img=>img.src=robotImage);
 document.body.classList.toggle('study-mode',studyMode);
-if(studyMode)$('[data-clock]').nextElementSibling.textContent='KST';
+if(studyMode){
+  const headerClock=$('[data-clock]');
+  const updateHeaderClock=()=>{headerClock.textContent=clockLabel(0,{startedAtMs:Date.now()});};
+  headerClock.nextElementSibling.textContent='Current time · KST';
+  updateHeaderClock();
+  setInterval(updateHeaderClock,1000);
+  document.addEventListener('visibilitychange',updateHeaderClock);
+}
 $('[data-participant]').value=participantId;
 $('[data-queue]').addEventListener('click',event=>{const button=event.target.closest('[data-select]');if(button)selectPerson(button.dataset.select);});
 $('[data-play]').addEventListener('click',()=>{

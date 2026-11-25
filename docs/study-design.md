@@ -37,7 +37,7 @@ The queue starts with Maya → Hana → Jisoo → You. Leo and Junho join the ba
 
 The engine uses slower travel for the snack script and adjusts the pace of pending trips to reach the scheduled ETAs. Both conditions share the same routes, speeds, eight-second pickups, and handoff timing. Session B urgency retains its 3:00 change for Robin’s boxed coffee order and arrives at 8:19 in D205 or 8:24 in D206. Efficiency retains one change at 5:00 in A or 3:00 in B. At that change, Claire’s A201 pickup and nearby A203 delivery go before the participant and save 247 map pixels. Efficiency arrival is at 8:37 in D205 or 8:41 in D206.
 
-Slack and the shared map anchor the displayed clock to the real trial start and show Korean Standard Time. ETA labels round up to the next minute. Demo playback uses the fictional office clock.
+Slack and the shared map anchor the displayed clock to the real trial start and show Korean Standard Time. ETA labels round up to the next minute. The study header shows live KST even after the trial ends. Demo playback uses the fictional office clock.
 
 Demo playback runs 0.75 simulation seconds per real second by default. Study URLs run in real time. Use `?study=1&scenario=urgency&condition=baseline&session=A&participant=P01` and change the scenario, condition, session, and participant as assigned. Study view hides researcher controls. Open a fresh session link only when ready: the clock starts on load. Reload starts again; do not reload during a trial. Keep the tab open; backgrounding catches up elapsed time. These instructions apply to legacy study URLs. The local shared trial mode uses an explicit server-side start and survives page refresh. See [the shared trial smoke test](slack-integration.md#local-shared-trial-smoke-test).
 
