@@ -14,6 +14,12 @@ We built **Delibird**, a simulated shared office delivery robot, to explore that
 
 *The Slack message is a reconstructed example. Both map screenshots show the first delay at 14:07. The accelerated demo follows the proposed interface through both delays and arrival at D206.*
 
+
+
+https://github.com/user-attachments/assets/50089789-99db-44da-a533-01bae382fc7d
+
+
+
 ## One delay, two interfaces
 
 Both interfaces use the same delivery order, robot movement, timing, and Slack alerts. Delibird finishes its current delivery before taking on an urgent request.
