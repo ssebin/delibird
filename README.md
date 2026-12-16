@@ -1,6 +1,25 @@
-# Delibird
+# What About Me? Explaining Request Prioritization in Shared Delivery Robots
 
-A cozy pixel-art office delivery simulation for Team Min2Bin’s HRI pilot on understanding and accepting shared service prioritization. The map canvas fills the browser tab, with a floating delivery panel on the right (a bottom panel on phones). Fit view keeps the office clear of the panel. The delivery sequence shows items, pickup sources, destinations, estimated arrivals, and the active delivery; its waiting count excludes the active request. Workers stay seated; Delibird collects items from the print room, storage, stationery, and pantry before delivery.
+**CSI6501 · Human Robot Interaction · Fall 2026**
+
+Minji Jung, Sebin Hwang, and Minjae Lee · Team Min2Bin
+
+You’re waiting for a snack. Seven minutes after you place your request, the estimated arrival changes from 14:14 to 14:20. What happened, and would knowing why make the extra wait feel fair?
+
+**Delibird** is a shared delivery robot in a simulated pixel-art office. Our course project explores how explaining a change in delivery order affects people’s understanding of the decision and whether they find it acceptable.
+
+[Download the accelerated demo (MP4)](docs/delibird-demo.mp4) · [Run locally](#run-locally) · [Study design](docs/study-design.md)
+
+## One delay, two interfaces
+
+In the snack pilot, Alex needs a boxed coffee order for a meeting. Delibird finishes the delivery already in progress, then handles Alex’s request. Both interfaces show the same robot movement and arrival estimates. Only the information available to the person waiting changes.
+
+| Baseline | Enhanced |
+| --- | --- |
+| [![Baseline map with the revised 14:20 arrival time](docs/delibird-baseline.png)](docs/delibird-baseline.png) | [![Enhanced map with the reason for the six-minute delay](docs/delibird-enhanced.png)](docs/delibird-enhanced.png) |
+| Shows the updated arrival time and Delibird’s current activity. | Also shows the route, delivery queue, and why the snack moved from third to fourth in line. |
+
+The accelerated demo follows the enhanced interface through two urgent requests and the snack’s arrival at D206. The simulation clock advances in jumps and pauses at key moments.
 
 ## Run locally
 
@@ -11,8 +30,6 @@ npm start
 ```
 
 Open **http://localhost:5173**. No install, build, API key, or external runtime service is needed. Open through the server, not directly from Finder.
-
-To continue in Codex, attach the extracted `delibird` folder as a local project. See [the desktop/CLI setup guide](docs/open-in-codex.md). Start with: “Read AGENTS.md, PROJECT_CONTEXT.md, README.md, and docs/study-design.md; preserve matching simulation behavior across interfaces.”
 
 ## Office and architecture
 
@@ -69,4 +86,4 @@ npm run check
 
 Eighteen tests cover priority protection, the two snack delays and the retained single-delay scripts, efficiency gains, collection-before-arrival, deterministic behavior, completion, route geometry, invalid input, and server-backed trial startup and reconnect. Syntax and local asset references are checked too.
 
-Headless Chrome verified the snack timing and pickup flow in both conditions with an accelerated clock. See [verification notes](docs/verification.md) for required real-browser checks. The static `dist/` folder can be hosted normally; retain `.openai/hosting.json` for the existing Sites deployment identity.
+Headless Chrome verified the snack timing and pickup flow in both conditions with an accelerated clock. See [verification notes](docs/verification.md) for required real-browser checks. The standalone demo can be hosted as a static site from `dist/`.
