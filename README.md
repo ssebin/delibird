@@ -10,6 +10,12 @@ You’re waiting for a snack. Seven minutes after you place your request, the es
 
 [Download the accelerated demo (MP4)](docs/delibird-demo.mp4) · [Run locally](#run-locally) · [Study design](docs/study-design.md)
 
+
+
+https://github.com/user-attachments/assets/50089789-99db-44da-a533-01bae382fc7d
+
+
+
 ## One delay, two interfaces
 
 In the snack pilot, Alex needs a boxed coffee order for a meeting. Delibird finishes the delivery already in progress, then handles Alex’s request. Both interfaces show the same robot movement and arrival estimates. Only the information available to the person waiting changes.
